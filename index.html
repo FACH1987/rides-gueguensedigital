@@ -9,10 +9,10 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=square-1">
+  <link rel="stylesheet" href="styles.css?v=recogida-1">
   <script src="./instalar.js" defer></script>
-  <script src="script.js?v=efectivo-1" defer></script>
-  <script src="agenda.js?v=square-4" defer></script>
+  <script src="script.js?v=recogida-1" defer></script>
+  <script src="agenda.js?v=recogida-1" defer></script>
 </head>
 <body>
   <header>
@@ -98,6 +98,7 @@
           </label>
         </div>
         <small id="route-status" role="status">Elige el origen y el destino para calcular las millas por carretera.</small>
+        <button type="button" id="retry-route" hidden>Reintentar cálculo</button>
         <small id="duration"></small>
         <a id="maps" href="https://www.google.com/maps/dir/" target="_blank" rel="noopener noreferrer">Ver ruta en Google Maps ↗</a>
         <small>Usa la hora local de San José, California.</small>
@@ -109,7 +110,9 @@
         <div class="total" aria-live="polite">
           <div>Tarifa estimada<strong id="amount">$0.00</strong></div>
           <span id="detail">La tarifa se calcula con la distancia del viaje.</span>
+          <span id="pickup-detail"></span>
         </div>
+        <small>Recogida desde la base hasta tu origen. Las primeras 5 millas son gratis y cada milla adicional cuesta $0.50.</small>
         <fieldset>
           <legend>Método de pago</legend>
           <div class="methods">
@@ -186,6 +189,17 @@
       </div>
       <small id="last-sync"></small>
       <small id="alert-help">Los avisos funcionan con la agenda abierta y la sesión iniciada.</small>
+      <details id="pickup-settings">
+        <summary>Base de recogida</summary>
+        <p id="active-base"></p>
+        <form id="base-form">
+          <label for="base-search">Nueva base en el Área de la Bahía</label>
+          <span class="input"><input id="base-search" autocomplete="off" maxlength="200" placeholder="Busca un lugar o dirección" required></span>
+          <small>Elige un lugar público. Los pasajeros pueden consultar la base. El cambio se aplica a nuevas cotizaciones y a reservas que el pasajero vuelva a editar.</small>
+          <div class="controls"><button class="primary" id="save-base" disabled>Guardar base</button><button id="default-base" type="button">Usar San Pedro Square Market</button></div>
+          <small id="base-note" role="status"></small>
+        </form>
+      </details>
       <details id="square-settings">
         <summary>Configurar Square en Android</summary>
         <p>Activa Tap to Pay en Square. En la <a href="https://developer.squareup.com/apps" target="_blank" rel="noopener noreferrer">consola de Square</a>, crea o selecciona tu aplicación y guarda esta dirección en Point of Sale API → Web → Web Callback URL.</p>

@@ -41,10 +41,14 @@ const localClock = new Intl.DateTimeFormat("sv-SE", {
   day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23"
 });
 
-function fare(miles) {
+let approach = null;
+function fare(miles,pickupMiles=0) {
   const rate = miles <= 20 ? 100 : 150;
   const cents = Math.round(Math.round(miles * 100) * rate / 100);
-  return {rate: money.format(rate / 100), total: money.format(cents / 100)};
+  const extra = miles ? Math.max(0,Math.round(pickupMiles*100)-500) : 0;
+  const pickupCents = Math.round(extra/2);
+  return {rate:money.format(rate/100), ride:money.format(cents/100), extra:extra/100,
+    pickup:money.format(pickupCents/100),total:money.format((cents+pickupCents)/100)};
 }
 
 const addressIds = ["origin","destination","stop1","stop2"];
@@ -81,10 +85,13 @@ function refresh() {
   const field = get("miles");
   const value = field.valueAsNumber;
   const miles = field.validity.valid && Number.isFinite(value) && value > 0 ? value : 0;
-  const {rate,total} = fare(miles);
+  const {rate,total,ride,extra,pickup} = fare(miles,approach?.miles);
   get("amount").textContent = total;
   get("duration").textContent = miles ? "Tiempo reservado: " + travelMinutes(miles) + " min, incluidos 15 min de margen." : "";
-  get("detail").textContent = miles ? miles + " millas × " + rate + " por milla" : "La tarifa se calcula con la distancia del viaje.";
+  get("detail").textContent = miles ? "Viaje: " + miles + " mi × " + rate + " = " + ride : "La tarifa se calcula con la distancia del viaje.";
+  get("pickup-detail").textContent = miles && approach?.version ?
+    "Recogida: " + approach.miles + " mi desde " + approach.label + ". " +
+    (extra ? extra + " mi × $0.50 = " + pickup : "Sin cargo.") : "";
 }
 
 form.addEventListener("input",refresh);
@@ -104,7 +111,7 @@ form.addEventListener("submit", async event => {
   }
   if (!form.reportValidity()) return;
   if (!cloudReady) await databaseReady;
-  if (saving || locating) return;
+  if (saving || locating || !approach || !distance.value) return;
   const trips = readTrips();
   const original = trips.find(t => t.id === editingId);
   if (editingId && !original) return alert("La solicitud ya no está disponible.");
@@ -120,7 +127,8 @@ form.addEventListener("submit", async event => {
       return chosen[id]?.address === address ? chosen[id] : {address};
     }),
     people: get("people").value, payment: form.elements.payment.value || original?.payment,
-    miles: distance.value, total: get("amount").textContent
+    miles: distance.value, total: get("amount").textContent,
+    pickupMiles:approach.miles,baseVersion:approach.version,baseLabel:approach.label
   };
   const cloud = original ? original.cloud : cloudReady;
   if (cloud) {
@@ -135,6 +143,7 @@ form.addEventListener("submit", async event => {
     "Fecha y hora: " + tripDate(trip),
     "Pasajeros: " + trip.people,
     "Distancia: " + trip.miles + " millas",
+    ...(trip.baseVersion ? ["Desplazamiento a la recogida: " + trip.pickupMiles + " mi · " + fare(+trip.miles,trip.pickupMiles).pickup] : []),
     "Tarifa estimada: " + trip.total,
     "Pago: " + trip.payment,
     "¿Me confirmas la disponibilidad?"
@@ -288,7 +297,7 @@ async function lookupAddresses(query, signal) {
   return [...new Set([...nearby.slice(0,1), ...(bay.value || []), ...nearby.slice(1)])].slice(0,10);
 }
 
-function attachSuggestions(field) {
+function attachSuggestions(field,onBaseChange) {
   const list = document.createElement("div");
   list.className = "suggestions";
   list.id = field.id + "-results";
@@ -314,6 +323,12 @@ function attachSuggestions(field) {
   }
 
   function choose(result) {
+    if (onBaseChange) {
+      field.value = result.address;
+      close();
+      onBaseChange(result);
+      return;
+    }
     if (field.id === "origin" && !result.gps) clearLocation();
     field.value = result.address;
     chosen[field.id] = result;
@@ -389,6 +404,11 @@ function attachSuggestions(field) {
     else close();
   });
   field.addEventListener("input",() => {
+    if (onBaseChange) {
+      onBaseChange(null);
+      search();
+      return;
+    }
     delete chosen[field.id];
     updateRoute();
     search();
@@ -526,7 +546,7 @@ async function resolvePlace(id, signal) {
     normalized(results[0].address).includes(normalized(query)) ? results[0] : null;
 }
 
-async function drivingMiles(coords, signal) {
+async function drivingMiles(coords, signal, allowZero=false) {
   const points = coords.map(point => point.map(n => n.toFixed(6)).join(",")).join(";");
   const response = await fetch("https://router.project-osrm.org/route/v1/driving/" + points + "?overview=false", {
     signal, referrerPolicy:"no-referrer"
@@ -534,15 +554,28 @@ async function drivingMiles(coords, signal) {
   if (!response.ok) throw new Error("Route unavailable");
   const data = await response.json();
   const meters = data.routes?.[0]?.distance;
-  if (data.code !== "Ok" || !Number.isFinite(meters) || meters <= 0) throw new Error("Invalid route");
-  return {miles:Math.max(0.01,Math.round(meters / 1609.344 * 100) / 100),
+  if (data.code !== "Ok" || !Number.isFinite(meters) || meters < 0 || (!allowZero && !meters)) throw new Error("Invalid route");
+  return {miles:Math.max(allowZero?0:0.01,Math.round(meters / 1609.344 * 100) / 100),
     minutes:Math.ceil(data.routes[0].duration / 60) || 0};
 }
 
+async function readBase(signal) {
+  const res = await fetch(projectUrl+"/rest/v1/pickup_base?id=eq.1&select=label,lon,lat,version",{
+    signal,cache:"no-store",headers:{apikey:publishableKey}
+  });
+  if (!res.ok) throw new Error("base");
+  const [base] = await res.json();
+  if (!base?.version || !Number.isFinite(base.lon) || !Number.isFinite(base.lat)) throw new Error("base");
+  return base;
+}
+
+get("retry-route").onclick = () => updateRoute();
 function updateRoute() {
   clearTimeout(routeTimer);
   routeRequest?.abort();
   routeRequest = null;
+  approach = null;
+  get("retry-route").hidden = true;
   distance.value = "";
   routeMinutes = 0;
   distance.readOnly = true;
@@ -562,8 +595,17 @@ function updateRoute() {
   async function calculate() {
     const timeout = setTimeout(() => controller.abort(),15000);
     try {
-      const points = await Promise.all(ids.map(id => resolvePlace(id,signal)));
+      const [base,points] = await Promise.all([readBase(signal),Promise.all(ids.map(id => resolvePlace(id,signal)))]);
       if (signal.aborted) throw new Error("Timeout");
+      if (!points[0]) {
+        routeStatus.textContent = "Selecciona el origen de la lista o usa tu ubicación para calcular la recogida.";
+        return;
+      }
+      const start = [base.lon,base.lat];
+      const pickup = start.join() === points[0].coords.join() ? {miles:0} :
+        await drivingMiles([start,points[0].coords],signal,true);
+      if (signal.aborted || routeRequest !== controller) return;
+      approach = {miles:pickup.miles,label:base.label,version:base.version};
       if (points.some(point => !point)) {
         routeStatus.textContent = "Selecciona una dirección de la lista o ingresa las millas manualmente.";
         distance.readOnly = false;
@@ -584,10 +626,12 @@ function updateRoute() {
       refresh();
     } catch {
       if (routeRequest !== controller) return;
-      distance.readOnly = false;
-      distance.placeholder = "Ej. 12.5";
+      distance.readOnly = !approach;
+      if (approach) distance.placeholder = "Ej. 12.5";
+      get("retry-route").hidden = false;
       routeStatus.setAttribute("data-error","");
-      routeStatus.textContent = "No se pudo calcular la ruta. Consulta Google Maps e ingresa las millas manualmente.";
+      routeStatus.textContent = approach ? "No se pudo calcular el viaje. Consulta Google Maps e ingresa solo las millas con pasajero." :
+        "No se pudo calcular la recogida. Comprueba la conexión y vuelve a intentarlo.";
     } finally {
       clearTimeout(timeout);
     }
@@ -659,7 +703,8 @@ function fromDatabase(row) {
     places:[row.origin,row.destination,row.destination_1,row.destination_2]
       .filter(Boolean).map((address,i) => i ? {address} : readOrigin(address)),
     people:String(row.passengers), payment:row.payment, channel:row.channel,
-    miles:String(row.miles), total:money.format(row.estimated_usd)
+    miles:String(row.miles), total:money.format(row.estimated_usd),
+    pickupMiles:Number(row.pickup_miles || 0),baseVersion:row.base_version,baseLabel:row.pickup_label
   };
 }
 
@@ -705,6 +750,7 @@ async function writeCloud(trip,action) {
       p.gps ? p.address + " [GPS: " + p.gps + "]" : p.address);
     const fields = {origin,destination,destination_1,destination_2,passengers:Number(trip.people),
       miles:Number(trip.miles),payment:trip.payment,channel:trip.channel};
+    if (trip.baseVersion) Object.assign(fields,{pickup_miles:trip.pickupMiles,base_version:trip.baseVersion});
     if (!agendaReady && action !== "delete") {
       const check = await client.rpc("is_rides_manager");
       if (check.error && check.error.code !== "PGRST202") throw check.error;
@@ -727,7 +773,10 @@ async function writeCloud(trip,action) {
     showTrips();
     return true;
   } catch (error) {
-    syncStatus.textContent = error.message === "rides_unavailable"
+    if (error.message === "rides_base_changed") updateRoute();
+    syncStatus.textContent = error.message === "rides_base_changed"
+      ? "Cambió la base de recogida. Revisa la nueva tarifa antes de enviar."
+      : error.message === "rides_unavailable"
       ? "El viaje coincide con un horario no disponible. Elige otra fecha u hora."
       : action === "delete"
       ? "No se confirmó la cancelación. Verifica si faltan más de 30 minutos."

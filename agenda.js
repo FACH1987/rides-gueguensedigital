@@ -8,6 +8,61 @@
   let blocks = [], loaded = false, refreshing = false, lastDay = "", timer;
   const unseen = new Set();
   const alerts = get("alerts");
+  let currentBase, selectedBase;
+  const baseInput = get("base-search");
+  function selectBase(place) {
+    selectedBase = place;
+    get("save-base").disabled = !place || !currentBase;
+    get("base-note").textContent = place ? "Pulsa Guardar base para aplicar el cambio." : "Selecciona una sugerencia.";
+  }
+  attachSuggestions(baseInput,selectBase);
+  get("default-base").onclick = () => {
+    const place = landmarks.find(p=>p.address.startsWith("San Pedro Square Market,"));
+    baseInput.value = place.address;
+    selectBase(place);
+  };
+  async function loadBase() {
+    const session = admin;
+    try {
+      const base = await readBase(AbortSignal.timeout(8000));
+      if (session !== admin) return;
+      currentBase = base;
+      get("active-base").textContent = "Base actual: " + base.label;
+      get("save-base").disabled = !selectedBase;
+    } catch {
+      if (session !== admin) return;
+      currentBase = null;
+      get("save-base").disabled = true;
+      get("active-base").textContent = "No se pudo consultar la base. Pulsa Actualizar.";
+    }
+  }
+  get("base-form").onsubmit = async event => {
+    event.preventDefault();
+    const place = selectedBase, session = admin;
+    if (!session || !currentBase || !place || place.address !== baseInput.value) return;
+    const [lon,lat] = place.coords;
+    if (!confirm("¿Usar como base pública para las próximas cotizaciones?\n"+place.address)) return;
+    get("base-form").inert = true;
+    try {
+      const {data,error} = await session.from("pickup_base")
+        .update({label:place.address,lon,lat,version:crypto.randomUUID()})
+        .eq("id",1).eq("version",currentBase.version).select("label,lon,lat,version").single();
+      if (session !== admin) return;
+      if (error || !data) throw new Error();
+      currentBase = data;
+      get("active-base").textContent = "Base actual: "+data.label;
+      baseInput.value = "";
+      selectedBase = null;
+      get("save-base").disabled = true;
+      get("base-note").textContent = "Base guardada. Las reservas existentes mantienen su total.";
+      updateRoute();
+    } catch {
+      if (session === admin) {
+        get("base-note").textContent = "No se guardó el cambio. Revisa la base actual e inténtalo de nuevo.";
+        await loadBase();
+      }
+    } finally { get("base-form").inert = false; }
+  };
   const squareKey = "rides-sj.square-app";
   const validSquareId = id => /^sq0idp-[A-Za-z0-9_-]{10,90}$/.test(id);
   let squareId = "";
@@ -113,6 +168,10 @@
     return el;
   }
   function logout() {
+    currentBase = selectedBase = null;
+    baseInput.value = "";
+    get("base-note").textContent = "";
+    get("save-base").disabled = true;
     generation++;
     clearInterval(timer);
     loaded = refreshing = false;
@@ -179,6 +238,7 @@
   };
   async function refreshAgenda(background=false) {
     if (!admin || get("dashboard").hidden || refreshing || (background && get("dashboard").inert)) return;
+    if (!background) loadBase();
     refreshing = true;
     const version = ++generation;
     if (!background) {
@@ -396,6 +456,8 @@
     const list = node("ol","");
     for (const place of trip.places) list.append(node("li",place.address));
     el.append(list,node("small","#"+r.id+" · "+r.payment+" · "+(r.paid_at?"Cobrado":"Sin cobrar")));
+    if (r.base_version) el.append(node("small","Viaje: "+money.format(r.ride_usd)+
+      " · Recogida desde "+r.pickup_label+": "+r.pickup_miles+" mi · "+money.format(r.pickup_usd)));
     const controls = node("div","","controls");
     function link(label,url) {
       const a = node("a",label,"route-link");
