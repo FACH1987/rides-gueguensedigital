@@ -48,6 +48,7 @@ function fare(miles) {
 }
 
 const addressIds = ["origin","destination","stop1","stop2"];
+const chosen = {};
 const addressLabels = ["Origen","Destino","Destino 1","Destino 2"];
 const activeIds = () => addressIds.filter(id => !get(id).disabled);
 let editingId = null;
@@ -73,7 +74,7 @@ function refresh() {
     return field.value.trim();
   });
   const stops = addresses.slice(1).filter(Boolean);
-  if (addresses[0]) params.set("origin",addresses[0]);
+  if (addresses[0]) params.set("origin",chosen.origin?.gps && chosen.origin.address === addresses[0] ? chosen.origin.gps : addresses[0]);
   if (stops.length) params.set("destination",stops.pop());
   if (stops.length) params.set("waypoints",stops.join("|"));
   get("maps").href = "https://www.google.com/maps/dir/?" + params;
@@ -92,6 +93,10 @@ refresh();
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (saving) return;
+  if (locating) {
+    get("locate").focus();
+    return;
+  }
   refresh();
   if (!get("miles").value) {
     get("route-status").scrollIntoView({block:"center"});
@@ -99,7 +104,7 @@ form.addEventListener("submit", async event => {
   }
   if (!form.reportValidity()) return;
   if (!cloudReady) await databaseReady;
-  if (saving) return;
+  if (saving || locating) return;
   const trips = readTrips();
   const original = trips.find(t => t.id === editingId);
   if (editingId && !original) return alert("La solicitud ya no está disponible.");
@@ -126,6 +131,7 @@ form.addEventListener("submit", async event => {
     "Reserva #" + trip.id,
     "Nombre: " + trip.name, "Teléfono: " + trip.contact,
     ...trip.places.map(({address},i) => addressLabels[i] + ": " + address),
+    ...(trip.places[0].gps ? ["Recogida: " + pickupLink(trip.places[0].gps)] : []),
     "Fecha y hora: " + tripDate(trip),
     "Pasajeros: " + trip.people,
     "Distancia: " + trip.miles + " millas",
@@ -308,10 +314,17 @@ function attachSuggestions(field) {
   }
 
   function choose(result) {
+    if (field.id === "origin" && !result.gps) clearLocation();
     field.value = result.address;
     chosen[field.id] = result;
     close();
     updateRoute();
+  }
+
+  if (field.id === "origin") {
+    get("locate").addEventListener("click", () => locatePassenger(choose));
+    field.addEventListener("input", clearLocation);
+    form.addEventListener("reset", clearLocation);
   }
 
   function show(results, message) {
@@ -403,7 +416,91 @@ function attachSuggestions(field) {
   });
 }
 
-const chosen = {};
+let locating = null;
+const pickupLink = gps => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(gps);
+
+// Guardar el punto en la misma columna que el origen permite recuperarlo al editar.
+function readOrigin(address) {
+  const match = address.match(/^(.+) \[GPS: (-?\d{1,2}\.\d{6}),(-?\d{1,3}\.\d{6})\]$/);
+  if (!match || Math.abs(+match[2]) > 90 || Math.abs(+match[3]) > 180) return {address};
+  return {address:match[1], gps:match[2]+","+match[3], coords:[+match[3],+match[2]]};
+}
+
+function locationStatus(message, gps, error = false) {
+  get("geo-status").textContent = message;
+  get("geo-status").toggleAttribute("data-error",error);
+  get("origin-tip").hidden = !!message;
+  const map = get("geo-map");
+  map.hidden = !gps;
+  if (gps) map.href = pickupLink(gps);
+  else map.removeAttribute("href");
+}
+
+function clearLocation() {
+  locating?.abort();
+  locating = null;
+  get("locate").removeAttribute("aria-busy");
+  locationStatus("");
+}
+
+async function locatePassenger(choose) {
+  if (saving) return;
+  if (locating) {
+    clearLocation();
+    if (chosen.origin?.gps) locationStatus("Se conserva el punto anterior.",chosen.origin.gps);
+    return;
+  }
+  const request = new AbortController();
+  locating = request;
+  get("locate").setAttribute("aria-busy","true");
+  locationStatus("Buscando tu ubicación… Vuelve a pulsar para cancelar.");
+  try {
+    if (!navigator.geolocation) throw new Error();
+    const {coords} = await new Promise((resolve,reject) =>
+      navigator.geolocation.getCurrentPosition(resolve,reject,
+        {enableHighAccuracy:true,timeout:15000,maximumAge:0}));
+    if (locating !== request) return;
+    const lat = coords.latitude.toFixed(6), lon = coords.longitude.toFixed(6);
+    const gps = lat + "," + lon;
+    if (coords.accuracy > 150) {
+      locationStatus("La ubicación es poco precisa. Activa la ubicación precisa y vuelve a intentar o escribe la dirección.",chosen.origin?.gps,true);
+      return;
+    }
+    locationStatus("Buscando la dirección del punto de recogida…");
+    const timer = setTimeout(() => request.abort(),4500);
+    let address;
+    try {
+      const params = new URLSearchParams({lat,lon,lang:"en",limit:5,radius:0.08});
+      const results = await fetchFeatures("https://photon.komoot.io/reverse",params,request.signal);
+      for (const {properties:p,geometry} of results) {
+        const [x,y] = geometry.coordinates;
+        const meters = 111320 * Math.hypot((x-lon)*Math.cos(lat*Math.PI/180),y-lat);
+        if (meters > 65 || !p.street) continue;
+        const street = [p.housenumber,p.street].filter(Boolean).join(" ");
+        address = [street,p.city || p.locality,p.state].filter(Boolean).join(", ").slice(0,160);
+        break;
+      }
+    } catch {
+      // La ruta puede calcularse sin una dirección postal.
+    } finally {
+      clearTimeout(timer);
+    }
+    if (locating !== request) return;
+    choose({address:address || gps,coords:[+lon,+lat],gps});
+    locationStatus((address ? "Dirección aproximada." : "Usaremos las coordenadas.") +
+      " Precisión de ±" + Math.ceil(coords.accuracy) + " m. Revisa el punto que recibirá Freddy al reservar.",gps);
+  } catch (error) {
+    if (locating !== request) return;
+    const message = error.code === 1 ? "Permite el acceso a la ubicación en tu navegador o escribe el origen." :
+      "No pudimos ubicarte. Comprueba el GPS y vuelve a intentar o escribe el origen.";
+    locationStatus(message,chosen.origin?.gps,true);
+  } finally {
+    if (locating === request) {
+      locating = null;
+      get("locate").removeAttribute("aria-busy");
+    }
+  }
+}
 const distance = get("miles");
 const routeStatus = get("route-status");
 let routeTimer, routeRequest;
@@ -560,7 +657,7 @@ function fromDatabase(row) {
     id:row.id, pickup:Date.parse(row.pickup_at), cloud:true,
     name:row.passenger_name, contact:row.passenger_phone, status:row.status, minutes:row.duration_minutes,
     places:[row.origin,row.destination,row.destination_1,row.destination_2]
-      .filter(Boolean).map(address => ({address})),
+      .filter(Boolean).map((address,i) => i ? {address} : readOrigin(address)),
     people:String(row.passengers), payment:row.payment, channel:row.channel,
     miles:String(row.miles), total:money.format(row.estimated_usd)
   };
@@ -604,7 +701,8 @@ async function writeCloud(trip,action) {
       const auth = await client.auth.signInAnonymously();
       if (auth.error || !auth.data.session) throw new Error("auth");
     }
-    const [origin,destination,destination_1=null,destination_2=null] = trip.places.map(p=>p.address);
+    const [origin,destination,destination_1=null,destination_2=null] = trip.places.map(p=>
+      p.gps ? p.address + " [GPS: " + p.gps + "]" : p.address);
     const fields = {origin,destination,destination_1,destination_2,passengers:Number(trip.people),
       miles:Number(trip.miles),payment:trip.payment,channel:trip.channel};
     if (!agendaReady && action !== "delete") {
@@ -727,6 +825,7 @@ function resetBooking(trip = null) {
       const place = trip.places[i];
       get(id).value = place.address;
       if (place.coords) chosen[id] = place;
+      if (id === "origin" && place.gps) locationStatus("Revisa tu punto de recogida guardado.",place.gps);
     });
   }
   for (const button of form.querySelectorAll("button[value]")) {

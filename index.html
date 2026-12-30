@@ -9,10 +9,10 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=instalar-1">
+  <link rel="stylesheet" href="styles.css?v=ubicacion-1">
   <script src="./instalar.js" defer></script>
-  <script src="script.js?v=resenas-1" defer></script>
-  <script src="agenda.js?v=resenas-1" defer></script>
+  <script src="script.js?v=ubicacion-1" defer></script>
+  <script src="agenda.js?v=ubicacion-1" defer></script>
 </head>
 <body>
   <header>
@@ -62,9 +62,20 @@
         <div class="fields">
           <label>Nombre<input id="passenger" autocomplete="name" maxlength="90" placeholder="Tu nombre" required pattern=".*\S.*"></label>
           <label>Teléfono<input id="contact" type="tel" autocomplete="tel" maxlength="25" placeholder="(408) 555-0100" required></label>
-          <div class="full"><label for="origin">Origen</label>
+          <div class="full">
+            <div class="origin-head">
+              <label for="origin">Origen</label>
+              <button id="locate" type="button" aria-describedby="geo-status">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>
+                  <path d="M12 1v3m0 16v3M1 12h3m16 0h3"/>
+                </svg>Usar mi ubicación
+              </button>
+            </div>
             <span class="input"><i data-icon="origin"></i><input required id="origin" autocomplete="off" placeholder="Número, calle o lugar" maxlength="160"></span>
-            <small class="search-tip">Escribe un lugar, como Santana Row o SFO, y elige una sugerencia. Añade la ciudad para encontrar una sucursal.</small>
+            <small id="geo-status" class="search-tip" role="status"></small>
+            <a id="geo-map" hidden target="_blank" rel="noopener noreferrer">Ver punto de recogida en el mapa ↗</a>
+            <small class="search-tip" id="origin-tip">Escribe una dirección o elige tu ubicación. Si la usas, se compartirá con los servicios de mapas y con Freddy al reservar.</small>
           </div>
           <div class="full"><label for="destination">Destino</label>
             <span class="input"><i data-icon="pin"></i><input required id="destination" autocomplete="off" placeholder="Número, calle o lugar" maxlength="160"></span>

@@ -37,6 +37,13 @@ input{display:block;width:100%;min-width:0;height:50px;background:white;color:in
 .input input{padding-left:46px}
 .sources{margin-top:8px}
 .search-tip{margin-top:6px}
+.origin-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#locate{font-size:14px;min-height:40px;padding:7px 11px;gap:6px;color:var(--green);background:#e6f7ef;border-color:#cbeddb}
+.dark #locate{background:#183e31;border-color:var(--line)}
+#geo-status:empty{display:none}
+#geo-status,#geo-map{color:var(--green)}
+#geo-status[data-error]{color:var(--red)}
+#geo-map{width:fit-content;font-size:14px;text-decoration:underline;margin-top:5px}
 #route-status{margin-top:14px;color:var(--green)}
 #miles:read-only{background:#f1f8f5;color:var(--green);font-weight:600}
 #route-status[data-error]{color:#a03129}

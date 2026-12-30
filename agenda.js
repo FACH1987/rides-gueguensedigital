@@ -374,8 +374,9 @@
       const points = trip.places.map(p=>p.address);
       const maps = "https://www.google.com/maps/dir/?";
       const options = {api:1,travelmode:"driving",dir_action:"navigate"};
-      link("Ir a recogida",maps+new URLSearchParams({...options,destination:points[0]}));
-      const route = new URLSearchParams({...options,origin:points[0],destination:points.at(-1)});
+      const pickupPoint = trip.places[0].gps || points[0];
+      link("Ir a recogida",maps+new URLSearchParams({...options,destination:pickupPoint}));
+      const route = new URLSearchParams({...options,origin:pickupPoint,destination:points.at(-1)});
       if (points.length>2) route.set("waypoints",points.slice(1,-1).join("|"));
       link("Ruta en Google Maps",maps+route);
       if (r.status==="accepted" && r.passenger_phone) {
