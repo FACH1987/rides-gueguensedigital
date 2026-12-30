@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Reserva tu viaje | Rides SJ - Freddy</title>
-  <link rel="stylesheet" href="styles.css?v=resenas-1">
+  <meta name="theme-color" content="#087950">
+  <meta name="apple-mobile-web-app-title" content="Rides SJ">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="stylesheet" href="styles.css?v=instalar-1">
+  <script src="./instalar.js" defer></script>
   <script src="script.js?v=resenas-1" defer></script>
   <script src="agenda.js?v=resenas-1" defer></script>
 </head>
@@ -15,13 +21,25 @@
         <svg viewBox="0 0 56 40" aria-hidden="true"><path fill="#e33740" d="M2 9h16l-2 4H5zm-2 8h13l-2 4H3zm5 8h5l-2 4H7z"/><path fill="currentColor" d="M23 4h20c18 0 13 19-1 21l8 11H37L27 19h10c6 0 9-7 3-7H30L18 36H7Z"/></svg>
         <span>Rides SJ <b>- Freddy</b></span>
       </div>
-      <nav aria-label="Contacto directo">
+      <nav aria-label="Aplicación y contacto">
+        <button type="button" id="install" hidden aria-label="Instalar app" title="Instalar app">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+          </svg>Instalar app
+        </button>
         <button id="theme" type="button" aria-label="Modo oscuro" aria-pressed="false">☾</button>
         <a id="chat" class="wa"><i data-icon="wa"></i>WhatsApp</a>
         <a id="text"><i data-icon="sms"></i>SMS</a>
       </nav>
     </div>
   </header>
+  <dialog id="install-help" aria-labelledby="install-title" aria-describedby="install-steps">
+    <img src="./icon-192.png" alt="" width="64" height="64">
+    <h2 id="install-title">Instalar Rides SJ</h2>
+    <p id="install-steps"></p>
+    <small>Necesitas internet para consultar rutas y reservar.</small>
+    <form method="dialog"><button type="submit">Cerrar</button></form>
+  </dialog>
   <main>
     <section class="hero">
       <div class="wrap intro">
