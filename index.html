@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="styles.css?v=square-1">
   <script src="./instalar.js" defer></script>
   <script src="script.js?v=efectivo-1" defer></script>
-  <script src="agenda.js?v=square-1" defer></script>
+  <script src="agenda.js?v=square-2" defer></script>
 </head>
 <body>
   <header>
@@ -181,6 +181,12 @@
     </form>
     <p id="admin-message" role="status"></p>
     <div id="dashboard" hidden>
+      <section id="square-check" class="card" hidden>
+        <h2>Prueba de apertura de Square</h2>
+        <p>Square está en producción. Verifica que muestre $1.00 y cancela sin acercar ninguna tarjeta ni dispositivo de pago. Si completas la operación, el cargo será real.</p>
+        <div class="controls" id="square-check-action"></div>
+        <small>Esta prueba no crea reservas ni registra ingresos en la agenda.</small>
+      </section>
       <div class="agenda-tools"><h2>Agenda de viajes</h2>
         <div class="controls"><button id="alerts">Activar avisos</button><button id="reload">Actualizar</button></div>
       </div>
