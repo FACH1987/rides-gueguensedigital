@@ -21,14 +21,21 @@
     get("square-status").textContent = squareId
       ? "ID guardado. Abre la agenda en Android para cobrar viajes completados con tarjeta."
       : "Sin configurar. Puedes cobrar directamente en Square y registrar el pago aquí.";
-    if (new URLSearchParams(location.search).get("prueba") === "square") {
-      get("square-check").hidden = false;
-      const link = squareCharge({estimated_usd:1},"$1.00",true);
-      get("square-check-action").replaceChildren(link || node("small",squareId
-        ? "Abre este enlace en tu teléfono Android."
-        : "Abre el enlace en el navegador Android donde guardaste el ID o configúralo abajo."));
+    const link = squareCharge({estimated_usd:1},"$1.00",true);
+    const controls = get("square-check-action");
+    if (link) controls.replaceChildren(link);
+    else if (!/Android/i.test(navigator.userAgent)) {
+      controls.replaceChildren(node("small","Usa Chrome en Android con la vista de escritorio desactivada."));
+    } else {
+      const setup = node("button","Configurar Square");
+      setup.onclick = () => {
+        get("square-settings").open = true;
+        get("square-id").focus();
+      };
+      controls.replaceChildren(node("small","No hay un ID guardado en este navegador. Usa el navegador donde lo guardaste o configúralo aquí."),setup);
     }
   }
+  get("square-check").open = new URLSearchParams(location.search).get("prueba") === "square";
   squareStatus();
   function saveSquare(id) {
     try {
