@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Volver de Square | Rides SJ</title>
+  <style>
+    body{margin:12vh auto;padding:0 22px;max-width:440px;font:17px/1.55 system-ui;color:#152820;background:#f5f8f7}
+    h1{font-size:26px}a{display:inline-block;padding:12px 20px;background:#087950;color:white;border-radius:12px;text-decoration:none}
+  </style>
+</head>
+<body>
+  <main>
+    <strong>Rides SJ · Freddy</strong>
+    <h1 id="result">Revisa el pago en Square</h1>
+    <p>La agenda no se actualizó automáticamente. Comprueba la transacción y el importe en Square antes de volver a cobrar o pulsar «Registrar cobro».</p>
+    <a href="./#agenda">Volver a la agenda</a>
+  </main>
+  <script>
+    // El navegador no puede certificar un pago con parámetros de la URL.
+    const response = new URLSearchParams(location.search);
+    history.replaceState(null,"",location.pathname);
+    const error = response.get("com.squareup.pos.ERROR_CODE");
+    if (error) document.getElementById("result").textContent = error === "TRANSACTION_CANCELED"
+      ? "Operación cancelada" : "No se pudo confirmar el cobro";
+  </script>
+</body>
+</html>

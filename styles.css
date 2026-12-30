@@ -79,7 +79,8 @@ strong{font-size:34px;letter-spacing:-1.5px;overflow-wrap:anywhere}
 fieldset,legend{padding:0;margin:0;border:none;min-width:0}
 fieldset{margin:16px 0 20px}
 .methods{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
-#cash-note{display:none}
+#cash-note,#card-note{display:none}
+.methods:has([value="Tarjeta"]:checked) ~ #card-note{display:block;color:var(--green)}
 .methods:has([value="Efectivo"]:checked) ~ #cash-note{display:block;color:var(--green)}
 .methods:has(:checked) ~ #previous-payment{display:none}
 .methods label{position:relative;cursor:pointer}
@@ -204,6 +205,13 @@ strong{font-size:28px}
 .trips .column i{background:var(--red)}
 .ride .route-link{border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:0;font-size:14px}
 .ride .route-link:hover{border-color:var(--green)}
+#square-settings{margin:14px 0;padding:12px 16px;border:1px solid var(--line);border-radius:12px}
+#square-settings summary{cursor:pointer;font-weight:600;color:var(--green)}
+#square-settings p{margin:12px 0 6px;font-size:15px}
+#square-settings a{display:inline;color:var(--green);text-decoration:underline}
+#square-settings code{display:block;overflow-wrap:anywhere;user-select:all;margin-bottom:14px}
+#square-form{max-width:470px}
+.ride a.square-charge,.dark .ride a.square-charge{background:#087950;color:white}
 #block-form,.block-item{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
 #block-form h3{margin:0 0 10px;font-size:17px}
 #block-form .check{display:flex;gap:9px;align-items:center;margin:14px 0}

@@ -8,6 +8,59 @@
   let blocks = [], loaded = false, refreshing = false, lastDay = "", timer;
   const unseen = new Set();
   const alerts = get("alerts");
+  const squareKey = "rides-sj.square-app";
+  const validSquareId = id => /^sq0idp-[A-Za-z0-9_-]{10,90}$/.test(id);
+  let squareId = "";
+  try {
+    const saved = localStorage.getItem(squareKey);
+    if (validSquareId(saved)) squareId = saved;
+  } catch {}
+  function squareStatus() {
+    get("square-id").value = squareId;
+    get("forget-square").hidden = !squareId;
+    get("square-status").textContent = squareId
+      ? "ID guardado. Abre la agenda en Android para cobrar viajes completados con tarjeta."
+      : "Sin configurar. Puedes cobrar directamente en Square y registrar el pago aquí.";
+  }
+  squareStatus();
+  function saveSquare(id) {
+    try {
+      if (id) localStorage.setItem(squareKey,id);
+      else localStorage.removeItem(squareKey);
+    } catch {
+      get("square-status").textContent = "Este navegador no permite guardar la configuración.";
+      return;
+    }
+    squareId = id;
+    squareStatus();
+    render();
+  }
+  get("square-form").onsubmit = event => {
+    event.preventDefault();
+    const id = get("square-id").value.trim();
+    if (validSquareId(id)) return saveSquare(id);
+    get("square-id").value = "";
+    get("square-status").textContent = "Usa el Application ID de producción que comienza con sq0idp-.";
+  };
+  get("forget-square").onclick = () => saveSquare("");
+
+  function squareCharge(ride,total) {
+    const cents = Math.round(Number(ride.estimated_usd)*100);
+    if (!squareId || !/Android/i.test(navigator.userAgent) ||
+        !Number.isSafeInteger(cents) || cents <= 0 || cents > 2147483647) return null;
+    const charge = node("a","Cobrar "+total+" con Square","route-link square-charge");
+    charge.href = [
+      "intent:#Intent","action=com.squareup.pos.action.CHARGE","package=com.squareup",
+      "S.com.squareup.pos.WEB_CALLBACK_URI=https://rides.gueguensedigital.com/square.html",
+      "S.com.squareup.pos.CLIENT_ID="+squareId,"S.com.squareup.pos.API_VERSION=v2.0",
+      "i.com.squareup.pos.TOTAL_AMOUNT="+cents,"S.com.squareup.pos.CURRENCY_CODE=USD",
+      "S.com.squareup.pos.TENDER_TYPES=com.squareup.pos.TENDER_CARD","end"
+    ].join(";");
+    charge.onclick = event => {
+      if (!confirm("¿Abrir Square por "+total+"? Comprueba que el viaje siga sin cobrar y revisa el importe antes de acercar la tarjeta.")) event.preventDefault();
+    };
+    return charge;
+  }
   let notify = false;
   try {notify = localStorage.getItem("rides-sj.notify")==="yes" && window.Notification?.permission==="granted";} catch {}
   function alertLabel() {
@@ -360,7 +413,14 @@
     if (["pending","accepted"].includes(r.status)) action("Rechazar",{status:"rejected"},"danger");
     if (r.status === "completed") {
       if (r.paid_at) action("Deshacer cobro",{paid_at:null});
-      else action("Registrar cobro",{paid_at:new Date().toISOString()},"primary");
+      else {
+        if (r.payment === "Tarjeta") {
+          const charge = squareCharge(r,trip.total);
+          if (charge) controls.append(charge);
+          el.append(node("small","Verifica el importe y el pago en Square antes de registrarlo. Registrar el cobro solo actualiza la agenda."));
+        }
+        action("Registrar cobro",{paid_at:new Date().toISOString()},"primary");
+      }
       if (r.passenger_phone) {
         let tel = r.passenger_phone.replace(/\D/g,"");
         if (!r.passenger_phone.startsWith("+") && tel.length===10) tel="1"+tel;

@@ -9,10 +9,10 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=efectivo-1">
+  <link rel="stylesheet" href="styles.css?v=square-1">
   <script src="./instalar.js" defer></script>
   <script src="script.js?v=efectivo-1" defer></script>
-  <script src="agenda.js?v=ubicacion-1" defer></script>
+  <script src="agenda.js?v=square-1" defer></script>
 </head>
 <body>
   <header>
@@ -118,6 +118,7 @@
             <label><input type="radio" name="payment" value="Tarjeta"><span><i data-icon="card"></i>Tarjeta</span></label>
           </div>
           <small id="cash-note">Paga en efectivo a Freddy al finalizar el viaje.</small>
+          <small id="card-note">Paga en persona al finalizar el viaje. Confirma con Freddy si acepta tu tarjeta.</small>
           <small id="previous-payment" hidden>Se conservará el pago por transferencia si no eliges otro método.</small>
         </fieldset>
         <button value="wa"><i data-icon="wa"></i>Reservar por WhatsApp</button>
@@ -185,6 +186,19 @@
       </div>
       <small id="last-sync"></small>
       <small id="alert-help">Los avisos funcionan con la agenda abierta y la sesión iniciada.</small>
+      <details id="square-settings">
+        <summary>Configurar Square en Android</summary>
+        <p>Activa Tap to Pay en Square. En la <a href="https://developer.squareup.com/apps" target="_blank" rel="noopener noreferrer">consola de Square</a>, crea o selecciona tu aplicación y guarda esta dirección en Point of Sale API → Web → Web Callback URL.</p>
+        <code>https://rides.gueguensedigital.com/square.html</code>
+        <form id="square-form">
+          <label>ID público de aplicación de producción
+            <input id="square-id" placeholder="sq0idp-…" autocomplete="off" spellcheck="false" maxlength="100" required>
+          </label>
+          <small>Usa solo el Application ID de Credentials. Nunca pegues el Access Token. Se guarda en este navegador.</small>
+          <div class="controls"><button type="submit">Guardar ID</button><button type="button" id="forget-square">Quitar ID</button></div>
+        </form>
+        <small id="square-status" role="status"></small>
+      </details>
       <button id="new-rides" role="status" hidden></button>
       <small>Ingresos cobrados según la fecha de pago en San José. La semana comienza el lunes.</small>
       <div id="earnings"></div>
