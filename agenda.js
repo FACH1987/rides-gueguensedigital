@@ -21,21 +21,7 @@
     get("square-status").textContent = squareId
       ? "ID guardado. Abre la agenda en Android para cobrar viajes completados con tarjeta."
       : "Sin configurar. Puedes cobrar directamente en Square y registrar el pago aquí.";
-    const link = squareCharge({estimated_usd:1},"$1.00",true);
-    const controls = get("square-check-action");
-    if (link) controls.replaceChildren(link);
-    else if (!/Android/i.test(navigator.userAgent)) {
-      controls.replaceChildren(node("small","Usa Chrome en Android con la vista de escritorio desactivada."));
-    } else {
-      const setup = node("button","Configurar Square");
-      setup.onclick = () => {
-        get("square-settings").open = true;
-        get("square-id").focus();
-      };
-      controls.replaceChildren(node("small","No hay un ID guardado en este navegador. Usa el navegador donde lo guardaste o configúralo aquí."),setup);
-    }
   }
-  get("square-check").open = new URLSearchParams(location.search).get("prueba") === "square";
   squareStatus();
   function saveSquare(id) {
     try {
@@ -58,12 +44,11 @@
   };
   get("forget-square").onclick = () => saveSquare("");
 
-  function squareCharge(ride,total,testing=false) {
+  function squareCharge(ride,total) {
     const cents = Math.round(Number(ride.estimated_usd)*100);
     if (!squareId || !/Android/i.test(navigator.userAgent) ||
         !Number.isSafeInteger(cents) || cents <= 0 || cents > 2147483647) return null;
-    const charge = testing ? node("button","Abrir Square · $1.00","primary")
-      : node("a","Cobrar "+total+" con Square","route-link square-charge");
+    const charge = node("a","Cobrar "+total+" con Square","route-link square-charge");
     const intent = [
       "intent:#Intent","action=com.squareup.pos.action.CHARGE","package=com.squareup",
       "S.com.squareup.pos.WEB_CALLBACK_URI=https://rides.gueguensedigital.com/square.html",
@@ -71,15 +56,6 @@
       "i.com.squareup.pos.TOTAL_AMOUNT="+cents,"S.com.squareup.pos.CURRENCY_CODE=USD",
       "S.com.squareup.pos.TENDER_TYPES=com.squareup.pos.TENDER_CARD","end"
     ].join(";");
-    if (testing) {
-      charge.type = "button";
-      charge.onclick = () => {
-        if (confirm("Abrirás una solicitud real de $1.00. Solo revisa el importe y cancela en Square sin presentar tarjeta. ¿Continuar?")) {
-          location.href = intent;
-        }
-      };
-      return charge;
-    }
     charge.href = intent;
     charge.onclick = event => {
       if (!confirm("¿Abrir Square por "+total+"? Comprueba que el viaje siga sin cobrar y revisa el importe antes de acercar la tarjeta.")) event.preventDefault();
