@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reserva tu viaje | Rides SJ - Freddy</title>
+  <link rel="stylesheet" href="styles.css?v=resenas-1">
+  <script src="script.js?v=resenas-1" defer></script>
+  <script src="agenda.js?v=resenas-1" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg viewBox="0 0 56 40" aria-hidden="true"><path fill="#e33740" d="M2 9h16l-2 4H5zm-2 8h13l-2 4H3zm5 8h5l-2 4H7z"/><path fill="currentColor" d="M23 4h20c18 0 13 19-1 21l8 11H37L27 19h10c6 0 9-7 3-7H30L18 36H7Z"/></svg>
+        <span>Rides SJ <b>- Freddy</b></span>
+      </div>
+      <nav aria-label="Contacto directo">
+        <button id="theme" type="button" aria-label="Modo oscuro" aria-pressed="false">☾</button>
+        <a id="chat" class="wa"><i data-icon="wa"></i>WhatsApp</a>
+        <a id="text"><i data-icon="sms"></i>SMS</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap intro">
+        <div>
+          <div class="location"><i data-icon="pin"></i>Área de la Bahía de San Francisco, CA</div>
+          <h1>Reserva tu <em>viaje</em></h1>
+          <p>Agenda con anticipación y conoce tu tarifa al instante.</p>
+          <a class="rating-link" href="#resenas"><span aria-hidden="true">★</span><span id="rating-link">Reseñas de pasajeros</span></a>
+          <a id="rate-now" href="#resenas" hidden>Califica tu viaje →</a>
+        </div>
+        <img src="san-jose.png" alt="Auto rojo frente a las palmeras y edificios de San José">
+      </div>
+    </section>
+    <form class="wrap" id="booking">
+      <section class="card">
+        <h2><i data-icon="route"></i>Detalles del viaje</h2>
+        <div id="editing" hidden>Modifica las direcciones y envía los cambios a Freddy.
+          <button type="button" id="discard">Salir sin guardar</button>
+        </div>
+        <div class="fields">
+          <label>Nombre<input id="passenger" autocomplete="name" maxlength="90" placeholder="Tu nombre" required pattern=".*\S.*"></label>
+          <label>Teléfono<input id="contact" type="tel" autocomplete="tel" maxlength="25" placeholder="(408) 555-0100" required></label>
+          <div class="full"><label for="origin">Origen</label>
+            <span class="input"><i data-icon="origin"></i><input required id="origin" autocomplete="off" placeholder="Número, calle o lugar" maxlength="160"></span>
+            <small class="search-tip">Escribe un lugar, como Santana Row o SFO, y elige una sugerencia. Añade la ciudad para encontrar una sucursal.</small>
+          </div>
+          <div class="full"><label for="destination">Destino</label>
+            <span class="input"><i data-icon="pin"></i><input required id="destination" autocomplete="off" placeholder="Número, calle o lugar" maxlength="160"></span>
+          </div>
+          <details class="full stop" id="row1">
+            <summary id="add-stop"><span>＋ Agregar otro destino</span><span>Destino 1 <b>Quitar</b></span></summary>
+            <span class="input"><i data-icon="pin"></i><input id="stop1" aria-label="Destino 1" autocomplete="off" placeholder="Número, calle o lugar" maxlength="160"></span>
+          </details>
+          <details class="full stop" id="row2">
+            <summary><span>＋ Agregar otro destino</span><span>Destino 2 <b>Quitar</b></span></summary>
+            <span class="input"><i data-icon="pin"></i><input id="stop2" aria-label="Destino 2" autocomplete="off" placeholder="Número, calle o lugar" maxlength="160"></span>
+          </details>
+          <label>Fecha del viaje<input id="date" required type="date"></label>
+          <label>Hora de recogida<input id="time" required type="time"></label>
+          <label>Distancia (millas)
+            <span class="input"><i data-icon="road"></i><input type="number" id="miles" min="0.01" step="0.01" required readonly placeholder="Automática" aria-describedby="route-status"></span>
+          </label>
+          <label>Pasajeros
+            <span class="input"><i data-icon="people"></i><input type="number" required min="1" id="people" value="1"></span>
+          </label>
+        </div>
+        <small id="route-status" role="status">Elige el origen y el destino para calcular las millas por carretera.</small>
+        <small id="duration"></small>
+        <a id="maps" href="https://www.google.com/maps/dir/" target="_blank" rel="noopener noreferrer">Ver ruta en Google Maps ↗</a>
+        <small>Usa la hora local de San José, California.</small>
+        <small class="sources">Rutas en auto con <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>.</small>
+        <small class="sources">Búsqueda de direcciones con <a href="https://data.sanjoseca.gov/dataset/address" target="_blank" rel="noopener">City of San José</a> y <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></small>
+      </section>
+      <section class="card">
+        <h2><i data-icon="wallet"></i>Resumen de tu viaje</h2>
+        <div class="total" aria-live="polite">
+          <div>Tarifa estimada<strong id="amount">$0.00</strong></div>
+          <span id="detail">La tarifa se calcula con la distancia del viaje.</span>
+        </div>
+        <fieldset>
+          <legend>Método de pago</legend>
+          <div class="methods">
+            <label><input type="radio" name="payment" value="Zelle" checked><span><b>Zelle</b>Zelle</span></label>
+            <label><input type="radio" name="payment" value="Transferencia"><span><i data-icon="bank"></i>Transferencia</span></label>
+            <label><input type="radio" name="payment" value="Tarjeta"><span><i data-icon="card"></i>Tarjeta</span></label>
+          </div>
+        </fieldset>
+        <button value="wa"><i data-icon="wa"></i>Reservar por WhatsApp</button>
+        <button value="sms"><i data-icon="sms"></i>Reservar por SMS</button>
+        <small id="storage-info">La solicitud se guarda en este navegador al abrir el mensaje.</small>
+        <small>Envía el mensaje para que Freddy confirme el viaje y el pago. No se harán cargos aquí.</small>
+        <small id="sync-status" role="status"></small>
+        <small>Solo puedes cancelar si faltan más de 30 minutos para la recogida.</small>
+        <a id="manage" href="#reservations" hidden>Ver mis reservas ↓</a>
+      </section>
+    </form>
+    <section id="reservations" class="wrap card" hidden>
+      <h2>Mis reservas</h2>
+      <small>Solicitudes de este navegador. Envía los cambios o la cancelación a Freddy y espera su confirmación.</small>
+      <div id="trips"></div>
+    </section>
+    <section id="resenas" class="wrap card" aria-labelledby="review-heading">
+      <div class="reviews-top">
+        <div>
+          <h2 id="review-heading">Reseñas de pasajeros</h2>
+          <small>Solo pueden opinar pasajeros con un viaje completado.</small>
+        </div>
+        <div id="score" hidden>
+          <strong id="average"></strong>
+          <div><span id="avg-stars" class="stars" aria-hidden="true">★★★★★</span><small id="review-count"></small></div>
+        </div>
+      </div>
+      <form id="review-form" hidden>
+        <h3>¿Cómo fue tu viaje con Freddy?</h3>
+        <label>Viaje completado<select id="review-trip" required></select></label>
+        <fieldset>
+          <legend>Tu calificación</legend>
+          <div id="star-picker"></div>
+          <small id="rating-caption" aria-live="polite">Selecciona de 1 a 5 estrellas.</small>
+        </fieldset>
+        <label>Tu reseña<textarea id="feedback" rows="3" required maxlength="600" placeholder="Cuéntanos cómo fue el servicio."></textarea></label>
+        <small>Se publicarán tus estrellas, tu comentario y el mes de la reseña. Evita incluir nombres, direcciones o teléfonos.</small>
+        <button id="publish-review">Publicar reseña</button>
+      </form>
+      <p id="review-result" role="status"></p>
+      <small id="review-hint">Para calificar, vuelve aquí desde el navegador que usaste para reservar cuando Freddy marque tu viaje como completado.</small>
+      <div id="reviews-list" aria-live="polite"></div>
+      <div id="review-pages" hidden>
+        <button id="reviews-prev">Anteriores</button><small id="review-page"></small><button id="reviews-next">Siguientes</button>
+      </div>
+    </section>
+    <a id="admin-link" href="#agenda">Acceso de Freddy</a>
+  </main>
+  <section id="agenda" class="wrap" hidden>
+    <div class="agenda-tools">
+      <a href="#booking">← Volver a reservas</a>
+      <button id="signout" hidden>Cerrar sesión</button>
+    </div>
+    <form id="login" class="card">
+      <h2>Acceso de Freddy</h2>
+      <label>Correo electrónico<input type="email" autocomplete="username" id="email" required></label>
+      <label>Contraseña<input type="password" autocomplete="current-password" id="password" required></label>
+      <button class="primary">Entrar al panel</button>
+      <small>La sesión se cierra al salir del panel o recargar esta página.</small>
+    </form>
+    <p id="admin-message" role="status"></p>
+    <div id="dashboard" hidden>
+      <div class="agenda-tools"><h2>Agenda de viajes</h2>
+        <div class="controls"><button id="alerts">Activar avisos</button><button id="reload">Actualizar</button></div>
+      </div>
+      <small id="last-sync"></small>
+      <small id="alert-help">Los avisos funcionan con la agenda abierta y la sesión iniciada.</small>
+      <button id="new-rides" role="status" hidden></button>
+      <small>Ingresos cobrados según la fecha de pago en San José. La semana comienza el lunes.</small>
+      <div id="earnings"></div>
+      <section class="card trends">
+        <div class="agenda-tools"><h2>Actividad</h2>
+          <select id="period" aria-label="Periodo de las gráficas">
+            <option value="7">Últimos 7 días</option>
+            <option value="6">Últimos 6 meses</option>
+          </select>
+        </div>
+        <div id="charts"></div>
+      </section>
+      <div class="agenda-layout">
+        <section class="card calendar">
+          <div class="agenda-tools">
+            <button id="previous" aria-label="Mes anterior">‹</button><b id="month"></b>
+            <button id="next" aria-label="Mes siguiente">›</button>
+          </div>
+          <div id="days"></div>
+          <small>Verde indica viajes pendientes o aceptados. Rojo indica horas bloqueadas.</small>
+          <div class="agenda-tools"><button id="today">Hoy</button><button id="all-days">Todas las fechas</button></div>
+          <form id="block-form">
+            <h3>Bloquear disponibilidad</h3>
+            <label>Fecha<input id="block-date" type="date" required></label>
+            <label class="check"><input id="all-day" type="checkbox" checked> Todo el día</label>
+            <div id="hours" hidden>
+              <label>Desde<input type="time" id="start-time" value="09:00" required disabled></label>
+              <label>Hasta<input type="time" id="end-time" value="17:00" required disabled></label>
+            </div>
+            <button id="block-submit" class="primary" disabled>Bloquear horario</button>
+            <small id="block-note" role="status"></small>
+          </form>
+          <div id="blocks"></div>
+        </section>
+        <section class="card">
+          <div class="agenda-tools">
+            <h2 id="list-title">Todos los viajes</h2>
+            <select id="state-filter" aria-label="Filtrar por estado">
+              <option value="">Todos los estados</option><option value="pending">Pendientes</option>
+              <option value="accepted">Aceptados</option><option value="completed">Completados</option>
+              <option value="rejected">Rechazados</option><option value="unpaid">Por cobrar</option>
+            </select>
+          </div>
+          <div id="rides"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
