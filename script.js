@@ -8,7 +8,7 @@ const icons = {
   wallet: "M20 8V6H5a2 2 0 0 1 0-4h12M3 4v15a2 2 0 0 0 2 2h15v-5M22 10h-6a3 3 0 0 0 0 6h6zM17 13h.2",
   road: "M6 3 2 21M18 3l4 18M12 3v3m0 4v4m0 4v3",
   people: "M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 4a4 4 0 0 1 0 8m1 3q4 1 4 6",
-  bank: "M2 9 12 3l10 6H2ZM5 12v6m5-6v6m5-6v6m5-6v6M2 21h20",
+  cash: "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 12h.5M18.5 12h.5",
   card: "M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM2 9h20M6 15h4"
 };
 document.querySelectorAll("[data-icon]").forEach(icon => {
@@ -119,7 +119,7 @@ form.addEventListener("submit", async event => {
       const address = get(id).value.trim();
       return chosen[id]?.address === address ? chosen[id] : {address};
     }),
-    people: get("people").value, payment: form.elements.payment.value,
+    people: get("people").value, payment: form.elements.payment.value || original?.payment,
     miles: distance.value, total: get("amount").textContent
   };
   const cloud = original ? original.cloud : cloudReady;
@@ -809,6 +809,7 @@ function saveTrips(trips) {
 function resetBooking(trip = null) {
   form.reset();
   editingId = trip?.id || null;
+  get("previous-payment").hidden = trip?.payment !== "Transferencia";
   get("editing").hidden = !trip;
   get("date").readOnly = get("time").readOnly = !!trip;
   for (const id of addressIds) delete chosen[id];
@@ -820,7 +821,7 @@ function resetBooking(trip = null) {
     get("date").value = day;
     get("time").value = time;
     get("people").value = trip.people;
-    form.elements.payment.value = trip.payment;
+    for (const method of form.elements.payment) method.checked = method.value === trip.payment;
     activeIds().forEach((id,i) => {
       const place = trip.places[i];
       get(id).value = place.address;

@@ -78,7 +78,10 @@ strong{font-size:34px;letter-spacing:-1.5px;overflow-wrap:anywhere}
 .actions button:disabled{color:#68726e;background:#edf1ef;border-color:var(--line);cursor:not-allowed}
 fieldset,legend{padding:0;margin:0;border:none;min-width:0}
 fieldset{margin:16px 0 20px}
-.methods{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:9px;margin-top:10px}
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+#cash-note{display:none}
+.methods:has([value="Efectivo"]:checked) ~ #cash-note{display:block;color:var(--green)}
+.methods:has(:checked) ~ #previous-payment{display:none}
 .methods label{position:relative;cursor:pointer}
 .methods input{position:absolute;width:1px;height:1px;opacity:0}
 .methods span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;height:72px;border:1px solid var(--line);border-radius:10px}

@@ -9,9 +9,9 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=ubicacion-1">
+  <link rel="stylesheet" href="styles.css?v=efectivo-1">
   <script src="./instalar.js" defer></script>
-  <script src="script.js?v=ubicacion-1" defer></script>
+  <script src="script.js?v=efectivo-1" defer></script>
   <script src="agenda.js?v=ubicacion-1" defer></script>
 </head>
 <body>
@@ -114,9 +114,11 @@
           <legend>Método de pago</legend>
           <div class="methods">
             <label><input type="radio" name="payment" value="Zelle" checked><span><b>Zelle</b>Zelle</span></label>
-            <label><input type="radio" name="payment" value="Transferencia"><span><i data-icon="bank"></i>Transferencia</span></label>
+            <label><input type="radio" name="payment" value="Efectivo"><span><i data-icon="cash"></i>Efectivo</span></label>
             <label><input type="radio" name="payment" value="Tarjeta"><span><i data-icon="card"></i>Tarjeta</span></label>
           </div>
+          <small id="cash-note">Paga en efectivo a Freddy al finalizar el viaje.</small>
+          <small id="previous-payment" hidden>Se conservará el pago por transferencia si no eliges otro método.</small>
         </fieldset>
         <button value="wa"><i data-icon="wa"></i>Reservar por WhatsApp</button>
         <button value="sms"><i data-icon="sms"></i>Reservar por SMS</button>
