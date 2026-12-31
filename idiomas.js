@@ -141,7 +141,6 @@ const translations = new Map(Object.entries({
   "El viaje coincide con un horario no disponible. Elige otra fecha u hora.": "This time is unavailable. Choose another date or time.",
   "No se confirmó la cancelación. Verifica si faltan más de 30 minutos.": "Cancellation wasn't confirmed. Check that pickup is more than 30 minutes away.",
   "No se confirmó el guardado. Revisa tus reservas antes de volver a intentarlo.": "Couldn't confirm that the booking was saved. Check your bookings before trying again.",
-  "Se guardarán los datos del viaje en Supabase. Para verlos de nuevo, usa este navegador y conserva sus datos.": "Ride details will be saved in Supabase. To view them again, use this browser and keep its site data.",
   "Sin conexión a Supabase. Las nuevas solicitudes solo se guardarán en este navegador.": "Can't connect to Supabase. New requests will only be saved in this browser.",
   "No se puede guardar de forma permanente. ¿Continuar solo en esta pestaña hasta recargar?": "Permanent storage is unavailable. Continue in this tab until you reload?",
   "Revisa tu punto de recogida guardado.": "Check your saved pickup point.",

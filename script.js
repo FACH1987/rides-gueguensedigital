@@ -825,7 +825,6 @@ async function connectDatabase() {
       auth:{detectSessionInUrl:false,storageKey:authStorageKey}
     });
     cloudReady = true;
-    get("storage-info").textContent = tr("Se guardarán los datos del viaje en Supabase. Para verlos de nuevo, usa este navegador y conserva sus datos.");
     await loadCloud();
     window.addEventListener("focus",loadCloud);
     setInterval(() => {
@@ -975,7 +974,9 @@ window.addEventListener("storage",showTrips);
 window.addEventListener("pageshow",showTrips);
 window.addEventListener("focus",showTrips);
 showTrips();
-const databaseReady = connectDatabase();
+const databaseReady = connectDatabase().finally(() => {
+  get("storage-info").hidden = cloudReady || !!syncStatus.textContent;
+});
 
 function passengerLanguage() {
   bookingLabels();
