@@ -1,5 +1,10 @@
 // Solo se traducen textos de la interfaz. Los datos de viaje y comentarios se conservan.
 const translations = new Map(Object.entries({
+  "¿Alguien te recomendó? (Nombre o teléfono)": "Referred by (Name or phone)",
+  "Opcional": "Optional",
+  "Recomendado por: ": "Referred by: ",
+  "Gana $5 por recomendar:": "Earn $5 for referring:",
+  "Cuando un amigo complete y pague su primer viaje usando tu nombre, ambos reciben $5 de descuento en viajes de $15 o más.": "When a friend completes and pays for their first ride using your name, you both get $5 off rides of $15 or more.",
   "El formulario no está disponible en este momento. Puedes reportar el objeto por WhatsApp.": "The form is currently unavailable. You can report your lost item via WhatsApp.",
   "Contactar a Freddy por WhatsApp": "Contact Freddy on WhatsApp",
   "Cargando formulario…": "Loading form…",

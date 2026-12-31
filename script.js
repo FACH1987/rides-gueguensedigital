@@ -134,6 +134,7 @@ form.addEventListener("submit", async event => {
     miles: distance.value, total: get("amount").textContent,
     pickupMiles:approach.miles,baseVersion:approach.version,baseLabel:approach.label
   };
+  const referredBy = get("referredBy").value.trim();
   const cloud = original ? original.cloud : cloudReady;
   if (cloud) {
     if (!await writeCloud(trip,original ? "update" : "insert")) return;
@@ -142,6 +143,7 @@ form.addEventListener("submit", async event => {
     original ? tr("Hola Freddy, quiero modificar mi viaje.") : tr("Hola Freddy, quisiera reservar un viaje."),
     tr("Reserva #") + trip.id,
     tr("Nombre: ") + trip.name, tr("Teléfono: ") + trip.contact,
+    ...(referredBy ? [tr("Recomendado por: ") + referredBy] : []),
     ...trip.places.map(({address},i) => tr(addressLabels[i]) + ": " + address),
     ...(trip.places[0].gps ? [tr("Recogida: ") + pickupLink(trip.places[0].gps)] : []),
     tr("Fecha y hora: ") + tripDate(trip),

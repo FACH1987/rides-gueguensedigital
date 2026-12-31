@@ -9,10 +9,10 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=objetos-1">
-  <script src="idiomas.js?v=objetos-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=referidos-1">
+  <script src="idiomas.js?v=referidos-1" defer></script>
   <script src="./instalar.js?v=idioma-1" defer></script>
-  <script src="script.js?v=avisos-3" defer></script>
+  <script src="script.js?v=referidos-1" defer></script>
   <script src="objetos.js?v=1" defer></script>
   <script src="agenda.js?v=objetos-1" defer></script>
 </head>
@@ -102,6 +102,9 @@
           <label>Pasajeros
             <span class="input"><i data-icon="people"></i><input type="number" required min="1" id="people" value="1"></span>
           </label>
+          <label class="full">¿Alguien te recomendó? (Nombre o teléfono)
+            <input id="referredBy" autocomplete="off" maxlength="90" placeholder="Opcional">
+          </label>
         </div>
         <small id="route-status" role="status">Elige el origen y el destino para calcular las millas por carretera.</small>
         <button type="button" id="retry-route" hidden>Reintentar cálculo</button>
@@ -184,6 +187,12 @@
         <p role="status" id="lost-result"></p>
       </div>
     </section>
+    <aside class="wrap card referral">
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+        <path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C3 8 5 1 9 3c2 1 3 5 3 5Zm0 0c9 0 7-7 3-5-2 1-3 5-3 5Z"/>
+      </svg>
+      <div><b>Gana $5 por recomendar:</b> Cuando un amigo complete y pague su primer viaje usando tu nombre, ambos reciben $5 de descuento en viajes de $15 o más.</div>
+    </aside>
     <section id="resenas" class="wrap card" aria-labelledby="review-heading">
       <div class="reviews-top">
         <div>
