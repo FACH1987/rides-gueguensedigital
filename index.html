@@ -9,10 +9,11 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=recogida-1">
-  <script src="./instalar.js" defer></script>
-  <script src="script.js?v=recogida-1" defer></script>
-  <script src="agenda.js?v=recogida-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=idioma-1">
+  <script src="idiomas.js?v=1" defer></script>
+  <script src="./instalar.js?v=idioma-1" defer></script>
+  <script src="script.js?v=idioma-1" defer></script>
+  <script src="agenda.js?v=idioma-1" defer></script>
 </head>
 <body>
   <header>
@@ -22,6 +23,10 @@
         <span>Rides SJ <b>- Freddy</b></span>
       </div>
       <nav aria-label="Aplicación y contacto">
+        <div id="language" role="group" aria-label="Idioma">
+          <button type="button" lang="en" aria-label="English">EN</button>
+          <button type="button" lang="es" aria-label="Español">ES</button>
+        </div>
         <button type="button" id="install" hidden aria-label="Instalar app" title="Instalar app">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
@@ -170,7 +175,7 @@
     </section>
     <a id="admin-link" href="#agenda">Acceso de Freddy</a>
   </main>
-  <section id="agenda" class="wrap" hidden>
+  <section id="agenda" class="wrap" lang="es" hidden>
     <div class="agenda-tools">
       <a href="#booking">← Volver a reservas</a>
       <button id="signout" hidden>Cerrar sesión</button>
@@ -188,6 +193,9 @@
         <div class="controls"><button id="alerts">Activar avisos</button><button id="reload">Actualizar</button></div>
       </div>
       <small id="last-sync"></small>
+      <label class="reply-lang">Mensajes al pasajero
+        <select id="reply-language"><option value="es">Español</option><option value="en">Inglés</option></select>
+      </label>
       <small id="alert-help">Los avisos funcionan con la agenda abierta y la sesión iniciada.</small>
       <details id="pickup-settings">
         <summary>Base de recogida</summary>

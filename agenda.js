@@ -8,6 +8,8 @@
   let blocks = [], loaded = false, refreshing = false, lastDay = "", timer;
   const unseen = new Set();
   const alerts = get("alerts");
+  const reply = get("reply-language");
+  reply.onchange = () => render();
   let currentBase, selectedBase;
   const baseInput = get("base-search");
   function selectBase(place) {
@@ -295,7 +297,7 @@
     }
   }
   async function change(ride,values,label) {
-    if (!confirm(label+" · "+tripDate(fromDatabase(ride))+" · "+money.format(ride.estimated_usd)+"?")) return;
+    if (!confirm(label+" · "+tripDate(fromDatabase(ride),"es")+" · "+money.format(ride.estimated_usd)+"?")) return;
     const version = ++generation;
     refreshing = false;
     get("dashboard").inert = true;
@@ -443,7 +445,7 @@
     const el = node("article","","ride");
     const end = localClock.format(trip.pickup+r.duration_minutes*60000);
     el.append(node("span",statusText[r.status],"badge "+r.status),
-      node("h3",tripDate(trip)+" · "+trip.total),
+      node("h3",tripDate(trip,"es")+" · "+trip.total),
       node("small","Fin previsto "+end+" · "+r.duration_minutes+" min · "+r.miles+" mi"),
       node("p",(r.passenger_name||"Sin nombre")+" · Pasajeros: "+r.passengers));
     if (r.passenger_phone) {
@@ -489,7 +491,9 @@
         if (!r.passenger_phone.startsWith("+") && tel.length===10) tel="1"+tel;
         const url = new URL("#resenas", location.href);
         url.search = "";
-        const text = "¡Gracias por viajar con Rides SJ! ¿Cómo fue tu experiencia? Tu opinión ayuda a otros pasajeros. Abre este enlace en el mismo navegador que usaste para reservar: "+url.href;
+        const text = reply.value==="en"
+          ? "Thanks for riding with Rides SJ! How was your ride? Your review helps other passengers. Open this link in the same browser you used to book: "+url.href
+          : "¡Gracias por viajar con Rides SJ! ¿Cómo fue tu experiencia? Tu opinión ayuda a otros pasajeros. Abre este enlace en el mismo navegador que usaste para reservar: "+url.href;
         link("Pedir reseña por WhatsApp","https://wa.me/"+tel+"?text="+encodeURIComponent(text));
       }
     }
@@ -505,8 +509,11 @@
       if (r.status==="accepted" && r.passenger_phone) {
         let tel = r.passenger_phone.replace(/\D/g,"");
         if (!r.passenger_phone.startsWith("+") && tel.length===10) tel="1"+tel;
-        const text = ["Hola"+(r.passenger_name?" "+r.passenger_name:"")+", soy Freddy de Rides SJ.",
-          "Tu viaje está confirmado para el "+tripDate(trip)+".",
+        const text = reply.value==="en" ? ["Hi"+(r.passenger_name?" "+r.passenger_name:"")+", this is Freddy from Rides SJ.",
+          "Your ride is confirmed for "+tripDate(trip,"en")+".",
+          "Route: "+points.join(" → "),"Estimated fare: "+trip.total,"Booking #"+r.id].join("\n")
+          : ["Hola"+(r.passenger_name?" "+r.passenger_name:"")+", soy Freddy de Rides SJ.",
+          "Tu viaje está confirmado para el "+tripDate(trip,"es")+".",
           "Recorrido: "+points.join(" → "),"Tarifa estimada: "+trip.total,"Reserva #"+r.id].join("\n");
         link("Confirmar por WhatsApp","https://wa.me/"+tel+"?text="+encodeURIComponent(text));
       }

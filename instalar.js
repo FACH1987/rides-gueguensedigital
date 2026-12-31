@@ -44,7 +44,7 @@
     } else if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome/.test(ua)) {
       steps = "En Safari, abre el menú Archivo y elige Añadir al Dock. Si la opción no aparece, prueba en Chrome.";
     }
-    document.getElementById("install-steps").textContent = steps;
+    document.getElementById("install-steps").textContent = tr(steps,pageLanguage());
     help.showModal();
   });
   update();

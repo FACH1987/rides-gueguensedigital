@@ -20,7 +20,7 @@ function setTheme(dark) {
   document.documentElement.classList.toggle("dark",dark);
   get("theme").textContent = dark ? "☀" : "☾";
   get("theme").setAttribute("aria-pressed",String(dark));
-  get("theme").title = dark ? "Usar modo claro" : "Usar modo oscuro";
+  get("theme").title = tr(dark ? "Usar modo claro" : "Usar modo oscuro",pageLanguage());
 }
 let preference;
 try { preference = localStorage.getItem("rides-sj.theme"); } catch {}
@@ -64,17 +64,17 @@ function travelMinutes(miles) {
 function refresh() {
   const contact = get("contact");
   contact.setCustomValidity(/^[+]?[-0-9 ().]+$/.test(contact.value.trim()) &&
-    /^[0-9]{7,15}$/.test(contact.value.replace(/\D/g,"")) ? "" : "Escribe un número de teléfono válido.");
+    /^[0-9]{7,15}$/.test(contact.value.replace(/\D/g,"")) ? "" : tr("Escribe un número de teléfono válido."));
   const now = localClock.format(new Date());
   get("date").min = now.slice(0,10);
   const day = get("date").value;
   const time = get("time").value;
   get("time").setCustomValidity(day && time && day + " " + time <= now
-    ? "Elige una hora futura en San José." : "");
+    ? tr("Elige una hora futura en San José.") : "");
   const params = new URLSearchParams({api:1, travelmode:"driving"});
   const addresses = activeIds().map(id => {
     const field = get(id);
-    field.setCustomValidity(field.value.trim() ? "" : "Escribe una dirección.");
+    field.setCustomValidity(field.value.trim() ? "" : tr("Escribe una dirección."));
     return field.value.trim();
   });
   const stops = addresses.slice(1).filter(Boolean);
@@ -87,11 +87,11 @@ function refresh() {
   const miles = field.validity.valid && Number.isFinite(value) && value > 0 ? value : 0;
   const {rate,total,ride,extra,pickup} = fare(miles,approach?.miles);
   get("amount").textContent = total;
-  get("duration").textContent = miles ? "Tiempo reservado: " + travelMinutes(miles) + " min, incluidos 15 min de margen." : "";
-  get("detail").textContent = miles ? "Viaje: " + miles + " mi × " + rate + " = " + ride : "La tarifa se calcula con la distancia del viaje.";
+  get("duration").textContent = miles ? tr("Tiempo reservado: ") + travelMinutes(miles) + tr(" min, incluidos 15 min de margen.") : "";
+  get("detail").textContent = miles ? tr("Viaje: ") + miles + " mi × " + rate + " = " + ride : tr("La tarifa se calcula con la distancia del viaje.");
   get("pickup-detail").textContent = miles && approach?.version ?
-    "Recogida: " + approach.miles + " mi desde " + approach.label + ". " +
-    (extra ? extra + " mi × $0.50 = " + pickup : "Sin cargo.") : "";
+    tr("Recogida: ") + approach.miles + tr(" mi desde ") + approach.label + ". " +
+    (extra ? extra + " mi × $0.50 = " + pickup : tr("Sin cargo.")) : "";
 }
 
 form.addEventListener("input",refresh);
@@ -114,9 +114,9 @@ form.addEventListener("submit", async event => {
   if (saving || locating || !approach || !distance.value) return;
   const trips = readTrips();
   const original = trips.find(t => t.id === editingId);
-  if (editingId && !original) return alert("La solicitud ya no está disponible.");
+  if (editingId && !original) return alert(tr("La solicitud ya no está disponible."));
   const pickup = original?.pickup ?? pickupTime(get("date").value,get("time").value);
-  if (!pickup || pickup <= Date.now()) return alert("Elige una hora futura válida de San José.");
+  if (!pickup || pickup <= Date.now()) return alert(tr("Elige una hora futura válida de San José."));
   const trip = {
     id: editingId || Date.now().toString(36).toUpperCase(),
     pickup, channel: event.submitter?.value || "wa",
@@ -135,18 +135,18 @@ form.addEventListener("submit", async event => {
     if (!await writeCloud(trip,original ? "update" : "insert")) return;
   } else if (!saveTrips([...localTrips().filter(t => t.id !== trip.id),trip])) return;
   const message = [
-    original ? "Hola Freddy, quiero modificar mi viaje." : "Hola Freddy, quisiera reservar un viaje.",
-    "Reserva #" + trip.id,
-    "Nombre: " + trip.name, "Teléfono: " + trip.contact,
-    ...trip.places.map(({address},i) => addressLabels[i] + ": " + address),
-    ...(trip.places[0].gps ? ["Recogida: " + pickupLink(trip.places[0].gps)] : []),
-    "Fecha y hora: " + tripDate(trip),
-    "Pasajeros: " + trip.people,
-    "Distancia: " + trip.miles + " millas",
-    ...(trip.baseVersion ? ["Desplazamiento a la recogida: " + trip.pickupMiles + " mi · " + fare(+trip.miles,trip.pickupMiles).pickup] : []),
-    "Tarifa estimada: " + trip.total,
-    "Pago: " + trip.payment,
-    "¿Me confirmas la disponibilidad?"
+    original ? tr("Hola Freddy, quiero modificar mi viaje.") : tr("Hola Freddy, quisiera reservar un viaje."),
+    tr("Reserva #") + trip.id,
+    tr("Nombre: ") + trip.name, tr("Teléfono: ") + trip.contact,
+    ...trip.places.map(({address},i) => tr(addressLabels[i]) + ": " + address),
+    ...(trip.places[0].gps ? [tr("Recogida: ") + pickupLink(trip.places[0].gps)] : []),
+    tr("Fecha y hora: ") + tripDate(trip),
+    tr("Pasajeros: ") + trip.people,
+    tr("Distancia: ") + trip.miles + tr(" millas"),
+    ...(trip.baseVersion ? [tr("Desplazamiento a la recogida: ") + trip.pickupMiles + " mi · " + fare(+trip.miles,trip.pickupMiles).pickup] : []),
+    tr("Tarifa estimada: ") + trip.total,
+    tr("Pago: ") + tr(trip.payment),
+    tr("¿Me confirmas la disponibilidad?")
   ].join("\n");
   resetBooking();
   get("reservations").scrollIntoView({block:"center"});
@@ -298,12 +298,14 @@ async function lookupAddresses(query, signal) {
 }
 
 function attachSuggestions(field,onBaseChange) {
+  const suggestionText = text => onBaseChange ? text : tr(text);
   const list = document.createElement("div");
   list.className = "suggestions";
   list.id = field.id + "-results";
   list.hidden = true;
   list.setAttribute("role","listbox");
-  list.setAttribute("aria-label","Direcciones sugeridas");
+  list.setAttribute("aria-label",suggestionText("Direcciones sugeridas"));
+  window.addEventListener("riderlanguage",()=>list.setAttribute("aria-label",suggestionText("Direcciones sugeridas")));
   field.after(list);
   field.setAttribute("role","combobox");
   field.setAttribute("aria-autocomplete","list");
@@ -382,14 +384,14 @@ function attachSuggestions(field,onBaseChange) {
     timer = setTimeout(async () => {
       const controller = new AbortController();
       request = controller;
-      if (!instant.length) show([], "Buscando lugares y direcciones…");
+      if (!instant.length) show([], suggestionText("Buscando lugares y direcciones…"));
       const timeout = setTimeout(() => controller.abort(), 8000);
       try {
         const results = await findAddresses(query,controller.signal);
-        if (!controller.signal.aborted && selected < 0) show(results,"Sin coincidencias. Añade la ciudad o la calle.");
+        if (!controller.signal.aborted && selected < 0) show(results,suggestionText("Sin coincidencias. Añade la ciudad o la calle."));
       } catch {
         if (request === controller && !list.hidden && !instant.length) {
-          show([], "No hay sugerencias disponibles. Puedes escribir la dirección completa.");
+          show([], suggestionText("No hay sugerencias disponibles. Puedes escribir la dirección completa."));
         }
       } finally {
         clearTimeout(timeout);
@@ -446,8 +448,10 @@ function readOrigin(address) {
   return {address:match[1], gps:match[2]+","+match[3], coords:[+match[3],+match[2]]};
 }
 
+let locationDescription,routeDescription;
 function locationStatus(message, gps, error = false) {
-  get("geo-status").textContent = message;
+  locationDescription = typeof message === "function" ? message : null;
+  get("geo-status").textContent = locationDescription ? locationDescription() : message;
   get("geo-status").toggleAttribute("data-error",error);
   get("origin-tip").hidden = !!message;
   const map = get("geo-map");
@@ -467,13 +471,13 @@ async function locatePassenger(choose) {
   if (saving) return;
   if (locating) {
     clearLocation();
-    if (chosen.origin?.gps) locationStatus("Se conserva el punto anterior.",chosen.origin.gps);
+    if (chosen.origin?.gps) locationStatus(tr("Se conserva el punto anterior."),chosen.origin.gps);
     return;
   }
   const request = new AbortController();
   locating = request;
   get("locate").setAttribute("aria-busy","true");
-  locationStatus("Buscando tu ubicación… Vuelve a pulsar para cancelar.");
+  locationStatus(tr("Buscando tu ubicación… Vuelve a pulsar para cancelar."));
   try {
     if (!navigator.geolocation) throw new Error();
     const {coords} = await new Promise((resolve,reject) =>
@@ -483,10 +487,10 @@ async function locatePassenger(choose) {
     const lat = coords.latitude.toFixed(6), lon = coords.longitude.toFixed(6);
     const gps = lat + "," + lon;
     if (coords.accuracy > 150) {
-      locationStatus("La ubicación es poco precisa. Activa la ubicación precisa y vuelve a intentar o escribe la dirección.",chosen.origin?.gps,true);
+      locationStatus(tr("La ubicación es poco precisa. Activa la ubicación precisa y vuelve a intentar o escribe la dirección."),chosen.origin?.gps,true);
       return;
     }
-    locationStatus("Buscando la dirección del punto de recogida…");
+    locationStatus(tr("Buscando la dirección del punto de recogida…"));
     const timer = setTimeout(() => request.abort(),4500);
     let address;
     try {
@@ -507,12 +511,13 @@ async function locatePassenger(choose) {
     }
     if (locating !== request) return;
     choose({address:address || gps,coords:[+lon,+lat],gps});
-    locationStatus((address ? "Dirección aproximada." : "Usaremos las coordenadas.") +
-      " Precisión de ±" + Math.ceil(coords.accuracy) + " m. Revisa el punto que recibirá Freddy al reservar.",gps);
+    const accuracy = Math.ceil(coords.accuracy);
+    locationStatus(() => (address ? tr("Dirección aproximada.") : tr("Usaremos las coordenadas.")) +
+      tr(" Precisión de ±") + accuracy + tr(" m. Revisa el punto que recibirá Freddy al reservar."),gps);
   } catch (error) {
     if (locating !== request) return;
-    const message = error.code === 1 ? "Permite el acceso a la ubicación en tu navegador o escribe el origen." :
-      "No pudimos ubicarte. Comprueba el GPS y vuelve a intentar o escribe el origen.";
+    const message = error.code === 1 ? tr("Permite el acceso a la ubicación en tu navegador o escribe el origen.") :
+      tr("No pudimos ubicarte. Comprueba el GPS y vuelve a intentar o escribe el origen.");
     locationStatus(message,chosen.origin?.gps,true);
   } finally {
     if (locating === request) {
@@ -571,6 +576,7 @@ async function readBase(signal) {
 
 get("retry-route").onclick = () => updateRoute();
 function updateRoute() {
+  routeDescription = null;
   clearTimeout(routeTimer);
   routeRequest?.abort();
   routeRequest = null;
@@ -579,16 +585,16 @@ function updateRoute() {
   distance.value = "";
   routeMinutes = 0;
   distance.readOnly = true;
-  distance.placeholder = "Automática";
+  distance.placeholder = tr("Automática");
   routeStatus.removeAttribute("data-error");
   refresh();
   const ids = activeIds();
   if (ids.some(id => !get(id).value.trim())) {
-    routeStatus.textContent = "Completa todas las direcciones para calcular las millas por carretera.";
+    routeStatus.textContent = tr("Completa todas las direcciones para calcular las millas por carretera.");
     return;
   }
   const confirmed = ids.every(id => chosen[id]?.address === get(id).value.trim());
-  routeStatus.textContent = "Calculando la distancia por carretera…";
+  routeStatus.textContent = tr("Calculando la distancia por carretera…");
   const controller = new AbortController();
   routeRequest = controller;
   const {signal} = controller;
@@ -598,7 +604,7 @@ function updateRoute() {
       const [base,points] = await Promise.all([readBase(signal),Promise.all(ids.map(id => resolvePlace(id,signal)))]);
       if (signal.aborted) throw new Error("Timeout");
       if (!points[0]) {
-        routeStatus.textContent = "Selecciona el origen de la lista o usa tu ubicación para calcular la recogida.";
+        routeStatus.textContent = tr("Selecciona el origen de la lista o usa tu ubicación para calcular la recogida.");
         return;
       }
       const start = [base.lon,base.lat];
@@ -607,31 +613,32 @@ function updateRoute() {
       if (signal.aborted || routeRequest !== controller) return;
       approach = {miles:pickup.miles,label:base.label,version:base.version};
       if (points.some(point => !point)) {
-        routeStatus.textContent = "Selecciona una dirección de la lista o ingresa las millas manualmente.";
+        routeStatus.textContent = tr("Selecciona una dirección de la lista o ingresa las millas manualmente.");
         distance.readOnly = false;
-        distance.placeholder = "Ej. 12.5";
+        distance.placeholder = tr("Ej. 12.5");
         return;
       }
       if (points.some((point,i) => i && point.coords.join() === points[i-1].coords.join())) {
-        routeStatus.textContent = "Dos direcciones consecutivas no pueden ser iguales.";
+        routeStatus.textContent = tr("Dos direcciones consecutivas no pueden ser iguales.");
         return;
       }
       const {miles,minutes} = await drivingMiles(points.map(p => p.coords),signal);
       if (signal.aborted) throw new Error("Timeout");
       routeMinutes = minutes;
       distance.value = miles.toFixed(2);
-      routeStatus.textContent = confirmed
-        ? "Distancia estimada por carretera. La ruta puede variar."
-        : "Ruta estimada: " + points.map(p => p.address).join(" → ") + ". Verifica las direcciones.";
+      routeDescription = () => confirmed
+        ? tr("Distancia estimada por carretera. La ruta puede variar.")
+        : tr("Ruta estimada: ") + points.map(p => p.address).join(" → ") + tr(". Verifica las direcciones.");
+      routeStatus.textContent = routeDescription();
       refresh();
     } catch {
       if (routeRequest !== controller) return;
       distance.readOnly = !approach;
-      if (approach) distance.placeholder = "Ej. 12.5";
+      if (approach) distance.placeholder = tr("Ej. 12.5");
       get("retry-route").hidden = false;
       routeStatus.setAttribute("data-error","");
-      routeStatus.textContent = approach ? "No se pudo calcular el viaje. Consulta Google Maps e ingresa solo las millas con pasajero." :
-        "No se pudo calcular la recogida. Comprueba la conexión y vuelve a intentarlo.";
+      routeStatus.textContent = approach ? tr("No se pudo calcular el viaje. Consulta Google Maps e ingresa solo las millas con pasajero.") :
+        tr("No se pudo calcular la recogida. Comprueba la conexión y vuelve a intentarlo.");
     } finally {
       clearTimeout(timeout);
     }
@@ -728,7 +735,7 @@ async function loadCloud() {
     syncStatus.textContent = "";
     showTrips();
   } catch {
-    if (version === revision) syncStatus.textContent = "No se pudieron actualizar las reservas. Revisa tu conexión.";
+    if (version === revision) syncStatus.textContent = tr("No se pudieron actualizar las reservas. Revisa tu conexión.");
   }
 }
 
@@ -737,7 +744,7 @@ async function writeCloud(trip,action) {
   revision++;
   form.inert = true;
   get("trips").inert = true;
-  syncStatus.textContent = "Guardando en Supabase…";
+  syncStatus.textContent = tr("Guardando en Supabase…");
   try {
     const session = await client.auth.getSession();
     if (session.error) throw session.error;
@@ -769,18 +776,18 @@ async function writeCloud(trip,action) {
       Object.assign(trip,fromDatabase(data),{places:trip.places,name:trip.name,contact:trip.contact});
       cloudTrips.push(trip);
     }
-    syncStatus.textContent = action === "delete" ? "Reserva eliminada de Supabase." : "Solicitud guardada en Supabase.";
+    syncStatus.textContent = action === "delete" ? tr("Reserva eliminada de Supabase.") : tr("Solicitud guardada en Supabase.");
     showTrips();
     return true;
   } catch (error) {
     if (error.message === "rides_base_changed") updateRoute();
     syncStatus.textContent = error.message === "rides_base_changed"
-      ? "Cambió la base de recogida. Revisa la nueva tarifa antes de enviar."
+      ? tr("Cambió la base de recogida. Revisa la nueva tarifa antes de enviar.")
       : error.message === "rides_unavailable"
-      ? "El viaje coincide con un horario no disponible. Elige otra fecha u hora."
+      ? tr("El viaje coincide con un horario no disponible. Elige otra fecha u hora.")
       : action === "delete"
-      ? "No se confirmó la cancelación. Verifica si faltan más de 30 minutos."
-      : "No se confirmó el guardado. Revisa tus reservas antes de volver a intentarlo.";
+      ? tr("No se confirmó la cancelación. Verifica si faltan más de 30 minutos.")
+      : tr("No se confirmó el guardado. Revisa tus reservas antes de volver a intentarlo.");
     alert(syncStatus.textContent);
     return false;
   } finally {
@@ -813,7 +820,7 @@ async function connectDatabase() {
       auth:{detectSessionInUrl:false,storageKey:authStorageKey}
     });
     cloudReady = true;
-    get("storage-info").textContent = "Se guardarán los datos del viaje en Supabase. Para verlos de nuevo, usa este navegador y conserva sus datos.";
+    get("storage-info").textContent = tr("Se guardarán los datos del viaje en Supabase. Para verlos de nuevo, usa este navegador y conserva sus datos.");
     await loadCloud();
     window.addEventListener("focus",loadCloud);
     setInterval(() => {
@@ -823,7 +830,7 @@ async function connectDatabase() {
       if (event.key === authStorageKey) loadCloud();
     });
   } catch {
-    syncStatus.textContent = "Sin conexión a Supabase. Las nuevas solicitudes solo se guardarán en este navegador.";
+    syncStatus.textContent = tr("Sin conexión a Supabase. Las nuevas solicitudes solo se guardarán en este navegador.");
   }
 }
 const canCancel = trip => trip.pickup - Date.now() > 30 * 60 * 1000;
@@ -849,7 +856,7 @@ function saveTrips(trips) {
     try { localStorage.setItem(storageKey, JSON.stringify(trips)); }
     catch { memoryOnly = true; }
   }
-  if (memoryOnly && !confirm("No se puede guardar de forma permanente. ¿Continuar solo en esta pestaña hasta recargar?")) return false;
+  if (memoryOnly && !confirm(tr("No se puede guardar de forma permanente. ¿Continuar solo en esta pestaña hasta recargar?"))) return false;
   sessionTrips = trips;
   showTrips();
   return true;
@@ -875,17 +882,23 @@ function resetBooking(trip = null) {
       const place = trip.places[i];
       get(id).value = place.address;
       if (place.coords) chosen[id] = place;
-      if (id === "origin" && place.gps) locationStatus("Revisa tu punto de recogida guardado.",place.gps);
+      if (id === "origin" && place.gps) locationStatus(tr("Revisa tu punto de recogida guardado."),place.gps);
     });
   }
-  for (const button of form.querySelectorAll("button[value]")) {
-    button.lastChild.textContent = (trip ? "Enviar cambios" : "Reservar") + " por " + (button.value === "sms" ? "SMS" : "WhatsApp");
-  }
+  bookingLabels();
   updateRoute();
+}
+function bookingLabels() {
+  for (const button of form.querySelectorAll("button[value]")) {
+    button.lastChild.textContent = (editingId ? tr("Enviar cambios") : tr("Reservar")) + tr(" por ") + (button.value === "sms" ? "SMS" : "WhatsApp");
+  }
 }
 get("discard").onclick = () => resetBooking();
 
-function tripDate(trip) {
+function tripDate(trip,lang=riderLanguage) {
+  if (lang==="en") return new Intl.DateTimeFormat("en-US",{
+    timeZone:"America/Los_Angeles",dateStyle:"medium",timeStyle:"short"
+  }).format(trip.pickup)+" (San Jose)";
   const [day,time] = localClock.format(trip.pickup).split(" ");
   return day.split("-").reverse().join("/") + " · " + time + " (San José)";
 }
@@ -895,20 +908,20 @@ async function cancelTrip(id) {
   const trip = readTrips().find(t => t.id === id);
   if (!trip || !canCancel(trip)) return showTrips();
   const channel = trip.channel === "sms" ? "SMS" : "WhatsApp";
-  if (!confirm("¿Eliminar la reserva #" + id + " del " + tripDate(trip) +
-    "? Envía el mensaje por " + channel + " para avisar a Freddy.")) return;
+  if (!confirm(tr("¿Eliminar la reserva #") + id + tr(" del ") + tripDate(trip) +
+    tr("? Envía el mensaje por ") + channel + tr(" para avisar a Freddy."))) return;
   const trips = readTrips();
   const current = trips.find(t => t.id === id);
   if (!current || !canCancel(current)) {
     showTrips();
-    return alert("El plazo para cancelar ya terminó.");
+    return alert(tr("El plazo para cancelar ya terminó."));
   }
   if (current.cloud) {
     if (!await writeCloud(current,"delete")) return;
   } else if (!saveTrips(localTrips().filter(t => t.id !== id))) return;
   if (editingId === id) resetBooking();
-  openMessage(current.channel,"Hola Freddy, quiero cancelar la reserva #" + id + " del " +
-    tripDate(current) + ". ¿Me confirmas la cancelación?");
+  openMessage(current.channel,tr("Hola Freddy, quiero cancelar la reserva #") + id + tr(" del ") +
+    tripDate(current) + tr(". ¿Me confirmas la cancelación?"));
 }
 
 let cutoffTimer;
@@ -922,31 +935,31 @@ function showTrips() {
     const row = document.createElement("article");
     const title = document.createElement("b");
     title.textContent = tripDate(trip) + " · " + trip.total + " · #" + trip.id +
-      (trip.status ? " · " + statusText[trip.status] : "") +
-      (!trip.cloud ? " · Solo en este navegador" : "");
+      (trip.status ? " · " + tr(statusText[trip.status]) : "") +
+      (!trip.cloud ? tr(" · Solo en este navegador") : "");
     const route = document.createElement("p");
     route.textContent = trip.places.map(p => p.address).join(" → ");
     const actions = document.createElement("div");
     actions.className = "actions";
     const edit = document.createElement("button");
-    edit.textContent = "Editar direcciones";
+    edit.textContent = tr("Editar direcciones");
     edit.onclick = () => {
       resetBooking(trip);
       form.scrollIntoView({block:"start"});
       get("origin").focus({preventScroll:true});
     };
     const cancel = document.createElement("button");
-    cancel.textContent = "Cancelar reserva";
+    cancel.textContent = tr("Cancelar reserva");
     cancel.disabled = !canCancel(trip);
     cancel.onclick = () => cancelTrip(trip.id);
     const note = document.createElement("small");
-    note.textContent = cancel.disabled ? "Quedan 30 minutos o menos. Ya no se puede cancelar."
-      : "Puedes cancelar si faltan más de 30 minutos.";
+    note.textContent = cancel.disabled ? tr("Quedan 30 minutos o menos. Ya no se puede cancelar.")
+      : tr("Puedes cancelar si faltan más de 30 minutos.");
     next = Math.min(next,trip.pickup - (cancel.disabled ? 0 : 1800000));
-    if (trip.status === "rejected") note.textContent = "Freddy no pudo aceptar este viaje.";
+    if (trip.status === "rejected") note.textContent = tr("Freddy no pudo aceptar este viaje.");
     else {
       actions.append(edit,cancel);
-      if (trip.status === "accepted") note.textContent += " Si editas el viaje, Freddy deberá aceptarlo de nuevo.";
+      if (trip.status === "accepted") note.textContent += tr(" Si editas el viaje, Freddy deberá aceptarlo de nuevo.");
     }
     row.append(title,route,actions,note);
     get("trips").append(row);
@@ -959,19 +972,44 @@ window.addEventListener("focus",showTrips);
 showTrips();
 const databaseReady = connectDatabase();
 
+function passengerLanguage() {
+  bookingLabels();
+  if (locationDescription) get("geo-status").textContent = locationDescription();
+  if (routeDescription) routeStatus.textContent = routeDescription();
+  setTheme(document.documentElement.classList.contains("dark"));
+  distance.placeholder=tr(distance.readOnly ? "Automática" : "Ej. 12.5");
+  // Cambia solo avisos generados por la aplicación, sin tocar direcciones ni reseñas.
+  for (const id of ["route-status","geo-status","storage-info","sync-status","review-result","reviews-list"]) {
+    const element=get(id);
+    if (element.children.length) continue;
+    const value=element.textContent;
+    for (const [es,en] of translations) {
+      if (value===es || value===en) {
+        element.textContent=tr(es);
+        break;
+      }
+    }
+  }
+  refresh();
+  showTrips();
+}
+window.addEventListener("riderlanguage",passengerLanguage);
+window.addEventListener("hashchange",()=>setTheme(document.documentElement.classList.contains("dark")));
+passengerLanguage();
+
 // Las opiniones públicas se cargan sin crear una sesión para el visitante.
 (() => {
   const editor = get("review-form"), select = get("review-trip"), feedback = get("feedback");
   const list = get("reviews-list"), result = get("review-result");
-  const formatMonth = new Intl.DateTimeFormat("es",{month:"long",year:"numeric",timeZone:"UTC"});
+  let publicReviews;
   let page = 0, version = 0, posting = false;
-  const countLabel = n => n===1 ? "1 reseña" : n+" reseñas";
+  const countLabel = n => n===1 ? tr("1 reseña") : n+tr(" reseñas");
 
   function paintStars(value) {
     for (const label of get("star-picker").children) {
       label.classList.toggle("lit",Number(label.firstChild.value)<=value);
     }
-    get("rating-caption").textContent = value ? value+" de 5 estrellas" : "Selecciona de 1 a 5 estrellas.";
+    get("rating-caption").textContent = value ? value+tr(" de 5 estrellas") : tr("Selecciona de 1 a 5 estrellas.");
   }
   for (let i=1;i<=5;i++) {
     const label=document.createElement("label"), radio=document.createElement("input");
@@ -979,7 +1017,7 @@ const databaseReady = connectDatabase();
     radio.name="rating";
     radio.value=i;
     radio.required=true;
-    radio.setAttribute("aria-label",i===1?"1 estrella":i+" estrellas");
+    radio.setAttribute("aria-label",i===1?tr("1 estrella"):i+tr(" estrellas"));
     radio.onchange=()=>paintStars(i);
     label.append(radio,"★");
     get("star-picker").append(label);
@@ -992,17 +1030,19 @@ const databaseReady = connectDatabase();
   select.onchange=()=>{resetReview();result.textContent="";};
 
   function showPublic(data) {
+    publicReviews = data;
+    const formatMonth = new Intl.DateTimeFormat(riderLanguage,{month:"long",year:"numeric",timeZone:"UTC"});
     list.replaceChildren();
     const total=Number(data.total);
     get("score").hidden=!total;
     get("review-pages").hidden=total<=6;
     if (!total) {
-      get("rating-link").textContent="Reseñas de pasajeros";
-      list.textContent="Aún no hay reseñas publicadas.";
+      get("rating-link").textContent=tr("Reseñas de pasajeros");
+      list.textContent=tr("Aún no hay reseñas publicadas.");
       return;
     }
     const average=Number(data.average);
-    get("rating-link").textContent=average.toFixed(1)+" de 5 · "+countLabel(total);
+    get("rating-link").textContent=average.toFixed(1)+tr(" de 5 · ")+countLabel(total);
     get("average").textContent=average.toFixed(1);
     get("avg-stars").style.setProperty("--fill",average*20+"%");
     get("review-count").textContent=countLabel(total);
@@ -1013,9 +1053,9 @@ const databaseReady = connectDatabase();
       stars.style.setProperty("--fill",item.stars*20+"%");
       stars.textContent="★★★★★";
       stars.setAttribute("role","img");
-      stars.setAttribute("aria-label",item.stars+" de 5 estrellas");
+      stars.setAttribute("aria-label",item.stars+tr(" de 5 estrellas"));
       text.textContent=item.feedback;
-      by.textContent="Viaje verificado · "+formatMonth.format(new Date(item.month+"T00:00:00Z"));
+      by.textContent=tr("Viaje verificado · ")+formatMonth.format(new Date(item.month+"T00:00:00Z"));
       card.append(stars,text,by);
       list.append(card);
     }
@@ -1034,7 +1074,7 @@ const databaseReady = connectDatabase();
       if (response.status===404 && current===version) {
         document.querySelector(".rating-link").hidden=true;
         get("resenas").hidden=location.hash!=="#resenas";
-        list.textContent="Las reseñas aún no están disponibles.";
+        list.textContent=tr("Las reseñas aún no están disponibles.");
         return;
       }
       if (!response.ok) throw new Error();
@@ -1045,7 +1085,7 @@ const databaseReady = connectDatabase();
       page=target;
       showPublic(data);
     } catch {
-      if (current===version && !list.children.length) list.textContent="No se pudieron cargar las reseñas. Vuelve a intentarlo más tarde.";
+      if (current===version && !list.children.length) list.textContent=tr("No se pudieron cargar las reseñas. Vuelve a intentarlo más tarde.");
     }
     await databaseReady;
     if (!client || current!==version) return;
@@ -1058,40 +1098,55 @@ const databaseReady = connectDatabase();
       select.replaceChildren();
       for (const trip of data) {
         const date=tripDate({pickup:Date.parse(trip.pickup_at)});
-        select.add(new Option(date+" · #"+trip.trip_id.slice(0,8),trip.trip_id));
+        const option=new Option(date+" · #"+trip.trip_id.slice(0,8),trip.trip_id);
+        option.dataset.pickup=trip.pickup_at;
+        select.add(option);
       }
       if (data.some(t=>t.trip_id===previous)) select.value=previous;
       else if (previous) resetReview();
       editor.hidden=get("rate-now").hidden=!data.length;
       get("review-hint").hidden=!!data.length || !!result.textContent;
     } catch {
-      if (current===version) result.textContent="No pudimos consultar tus viajes. Comprueba la conexión.";
+      if (current===version) result.textContent=tr("No pudimos consultar tus viajes. Comprueba la conexión.");
     }
   }
   editor.onsubmit=async event=>{
     event.preventDefault();
     if (posting || !client || !select.value) return;
-    if (!feedback.value.trim()) {result.textContent="Escribe un comentario antes de publicar.";feedback.focus();return;}
+    if (!feedback.value.trim()) {result.textContent=tr("Escribe un comentario antes de publicar.");feedback.focus();return;}
     const args={trip_id:select.value,rating:Number(editor.elements.rating.value),comment_text:feedback.value.trim()};
     posting=true;
     version++;
     editor.inert=true;
-    result.textContent="Publicando…";
+    result.textContent=tr("Publicando…");
     try {
       const {error}=await client.rpc("review_trip",args);
       if (error && error.code!=="23505") throw error;
-      result.textContent=error?"Este viaje ya tiene una reseña.":"¡Gracias! Tu reseña ya está publicada.";
+      result.textContent=error?tr("Este viaje ya tiene una reseña."):tr("¡Gracias! Tu reseña ya está publicada.");
       editor.hidden=get("rate-now").hidden=true;
       resetReview();
       page=0;
     } catch {
-      result.textContent="No se pudo confirmar la publicación. Revisa tu conexión y el viaje seleccionado.";
+      result.textContent=tr("No se pudo confirmar la publicación. Revisa tu conexión y el viaje seleccionado.");
     } finally {
       editor.inert=false;
       posting=false;
       await loadReviews();
     }
   };
+  function reviewLanguage() {
+    for (const radio of editor.querySelectorAll("[name=rating]")) {
+      radio.setAttribute("aria-label",radio.value==="1"?tr("1 estrella"):radio.value+tr(" estrellas"));
+    }
+    for (const option of select.options) {
+      option.text=tripDate({pickup:Date.parse(option.dataset.pickup)})+" · #"+option.value.slice(0,8);
+    }
+    paintStars(Number(editor.elements.rating.value));
+    if (publicReviews) showPublic(publicReviews);
+    else get("rating-link").textContent=tr("Reseñas de pasajeros");
+  }
+  window.addEventListener("riderlanguage",reviewLanguage);
+  reviewLanguage();
   get("reviews-prev").onclick=()=>loadReviews(Math.max(0,page-1));
   get("reviews-next").onclick=()=>loadReviews(page+1);
   window.addEventListener("focus",()=>loadReviews());
