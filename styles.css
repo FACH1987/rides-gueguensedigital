@@ -1,3 +1,18 @@
+#lost,#lost-admin{margin-bottom:22px;padding:16px 22px}
+#lost-toggle{width:100%;padding:0;border:none;text-align:left;justify-content:flex-start;gap:14px}
+#lost-toggle>span:first-child{font-size:24px}
+#lost-toggle>span:last-child{margin-left:auto;font-size:22px;color:var(--green)}
+#lost-toggle small{font-weight:400;margin-top:3px}
+#lost-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+#lost-fields label{min-width:0}
+#lost-fields .wide{grid-column:1/-1}
+#lost-fields :is(select,textarea){width:100%;margin-top:7px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;padding:12px;resize:vertical}
+#lost-fields input[type=file]{padding:11px}
+#lost-fields button{color:white;background:#087950;padding:14px}
+#lost-result,#lost-admin summary{color:var(--green);font-weight:600}
+#lost-admin summary{cursor:pointer}
+#lost-list article{overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px}
+#lost-list img{width:min(100%,420px);border-radius:12px}
 *{box-sizing:border-box}
 :root{--green:#087950;--red:#e13640;--line:#dce3e0;--ink:#161c1a}
 body{margin:0;background:#f5f8f7;color:var(--ink);font:16px/1.45 "Segoe UI",Arial,sans-serif}

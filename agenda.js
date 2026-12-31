@@ -137,10 +137,11 @@
       "Avisos del navegador activos mientras mantengas abierta la agenda." :
       "Los avisos aparecerán dentro del panel. Para recibirlos fuera de la pestaña, permite las notificaciones en tu navegador.";
   };
-  async function announce(count) {
-    const title = count===1 ? "Nueva reserva" : count+" reservas nuevas";
+  async function announce(count,lost=false) {
+    const title = lost ? (count===1 ? "Nuevo reporte de objeto perdido" : count+" nuevos reportes de objetos perdidos") :
+      (count===1 ? "Nueva reserva" : count+" reservas nuevas");
     if (!notify || !window.Notification || Notification.permission!=="granted") return;
-    const options = {body:"Abre la agenda de Rides SJ para revisar las solicitudes.",tag:"rides-sj"};
+    const options = {body:"Abre la agenda de Rides SJ para revisar las solicitudes.",tag:lost?"rides-lost":"rides-sj"};
     try {
       const registration = await navigator.serviceWorker?.getRegistration("./avisos.js");
       if (registration?.active) await registration.showNotification(title,options);
@@ -170,6 +171,7 @@
     return el;
   }
   function logout() {
+    lostItems.clear();
     currentBase = selectedBase = null;
     baseInput.value = "";
     get("base-note").textContent = "";
@@ -241,6 +243,7 @@
   async function refreshAgenda(background=false) {
     if (!admin || get("dashboard").hidden || refreshing || (background && get("dashboard").inert)) return;
     if (!background) loadBase();
+    lostItems.refresh(admin, count => announce(count,true));
     refreshing = true;
     const version = ++generation;
     if (!background) {

@@ -9,11 +9,12 @@
   <link rel="manifest" href="./app.webmanifest">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=idioma-1">
-  <script src="idiomas.js?v=partida-1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=objetos-1">
+  <script src="idiomas.js?v=objetos-1" defer></script>
   <script src="./instalar.js?v=idioma-1" defer></script>
   <script src="script.js?v=avisos-3" defer></script>
-  <script src="agenda.js?v=idioma-1" defer></script>
+  <script src="objetos.js?v=1" defer></script>
+  <script src="agenda.js?v=objetos-1" defer></script>
 </head>
 <body>
   <header>
@@ -143,6 +144,46 @@
       <small>Solicitudes de este navegador. Envía los cambios o la cancelación a Freddy y espera su confirmación.</small>
       <div id="trips"></div>
     </section>
+    <section class="wrap card" id="lost">
+      <button type="button" id="lost-toggle" aria-expanded="false" aria-controls="lost-panel">
+        <span aria-hidden="true">🎒</span>
+        <span><strong>¿Olvidaste algo?</strong><small>Te ayudamos a recuperar tus pertenencias.</small></span>
+        <span aria-hidden="true">＋</span>
+      </button>
+      <div id="lost-panel" hidden>
+        <h2>¿Olvidaste algo en mi vehículo?</h2>
+        <p>Puedes reportarlo sin reserva, incluso si viajaste con Uber o Lyft.</p>
+        <div id="lost-fallback" hidden>
+          <p>El formulario no está disponible en este momento. Puedes reportar el objeto por WhatsApp.</p>
+          <a id="lost-chat" class="wa" target="_blank" rel="noopener noreferrer">Contactar a Freddy por WhatsApp</a>
+        </div>
+        <form id="lost-form" hidden>
+          <fieldset id="lost-fields">
+            <label>Nombre de contacto<input name="passenger" autocomplete="name" required maxlength="90"></label>
+            <label>Teléfono alternativo con código de país<input name="phone" type="tel" autocomplete="tel" placeholder="+1 408 555 0100" required maxlength="25"></label>
+            <label>Servicio de viaje<select name="platform"><option>Rides SJ</option><option>Uber</option><option>Lyft</option><option value="Otro">Otro</option></select></label>
+            <label>Fecha y hora aproximadas (San José)<input name="trip_time" type="datetime-local" required></label>
+            <label>Lugar de recogida<input name="origin" required maxlength="240"></label>
+            <label>Destino del viaje<input name="destination" required maxlength="240"></label>
+            <label>Tipo de objeto<input name="item" required maxlength="100"></label>
+            <label>Foto opcional (hasta 10 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="wide">Descripción del objeto<textarea name="description" rows="3" required maxlength="1200"></textarea></label>
+            <small class="wide">Incluye el color, la marca o alguna señal distintiva. Evita compartir documentos o datos bancarios.</small>
+            <label class="wide">¿Cómo prefieres recuperarlo?
+              <select name="delivery">
+                <option value="pickup">Punto acordado · Gratis</option>
+                <option value="home">A domicilio · $10 mínimo + millas adicionales</option>
+                <option value="mail">Por correo · Costo del envío</option>
+              </select>
+            </label>
+            <label class="wide" hidden>Dirección de devolución<input name="address" autocomplete="street-address" maxlength="300"></label>
+            <small class="wide">Freddy te contactará para acordar la devolución y confirmar cualquier costo antes de la entrega.</small>
+            <button class="wide" type="submit">Enviar reporte</button>
+          </fieldset>
+        </form>
+        <p role="status" id="lost-result"></p>
+      </div>
+    </section>
     <section id="resenas" class="wrap card" aria-labelledby="review-heading">
       <div class="reviews-top">
         <div>
@@ -197,6 +238,11 @@
         <select id="reply-language"><option value="es">Español</option><option value="en">Inglés</option></select>
       </label>
       <small id="alert-help">Los avisos funcionan con la agenda abierta y la sesión iniciada.</small>
+      <details id="lost-admin" class="card">
+        <summary>🎒 Objetos perdidos <span id="lost-count" aria-live="polite"></span></summary>
+        <p id="lost-note" role="status"></p>
+        <div id="lost-list"></div>
+      </details>
       <details id="pickup-settings">
         <summary>Base de recogida</summary>
         <p id="active-base"></p>
