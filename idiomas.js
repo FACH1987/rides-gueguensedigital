@@ -1,5 +1,6 @@
 // Solo se traducen textos de la interfaz. Los datos de viaje y comentarios se conservan.
 const translations = new Map(Object.entries({
+  "Tarifa fija por viaje de menos de 5 millas: ": "Flat fare for rides under 5 miles: ",
   "Aplicación y contacto": "App and contact",
   "Instalar app": "Install app",
   "Instalar Rides SJ": "Install Rides SJ",

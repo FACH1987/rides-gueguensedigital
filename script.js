@@ -42,12 +42,14 @@ const localClock = new Intl.DateTimeFormat("sv-SE", {
 });
 
 let approach = null;
-function fare(miles,pickupMiles=0) {
-  const rate = miles <= 20 ? 100 : 150;
-  const cents = Math.round(Math.round(miles * 100) * rate / 100);
-  const extra = miles ? Math.max(0,Math.round(pickupMiles*100)-500) : 0;
+function fare(miles,pickupMiles=0,shortFare=10) {
+  const units = Number.isFinite(miles) && miles>0 ? Math.round(miles*100) : 0;
+  const flat = units>0 && units<500 && shortFare===10;
+  const rate = units <= 2000 ? 100 : 150;
+  const cents = flat ? 1000 : Math.round(units * rate / 100);
+  const extra = units ? Math.max(0,Math.round(pickupMiles*100)-500) : 0;
   const pickupCents = Math.round(extra/2);
-  return {rate:money.format(rate/100), ride:money.format(cents/100), extra:extra/100,
+  return {flat,rate:money.format(rate/100), ride:money.format(cents/100), extra:extra/100,
     pickup:money.format(pickupCents/100),total:money.format((cents+pickupCents)/100)};
 }
 
@@ -85,10 +87,12 @@ function refresh() {
   const field = get("miles");
   const value = field.valueAsNumber;
   const miles = field.validity.valid && Number.isFinite(value) && value > 0 ? value : 0;
-  const {rate,total,ride,extra,pickup} = fare(miles,approach?.miles);
+  const {rate,total,ride,extra,pickup,flat} = fare(miles,approach?.miles,approach?.shortFare);
   get("amount").textContent = total;
   get("duration").textContent = miles ? tr("Tiempo reservado: ") + travelMinutes(miles) + tr(" min, incluidos 15 min de margen.") : "";
-  get("detail").textContent = miles ? tr("Viaje: ") + miles + " mi × " + rate + " = " + ride : tr("La tarifa se calcula con la distancia del viaje.");
+  get("detail").textContent = flat ? tr("Tarifa fija por viaje de menos de 5 millas: ") + ride
+    : miles ? tr("Viaje: ") + miles + " mi × " + rate + " = " + ride
+    : tr("La tarifa se calcula con la distancia del viaje.");
   get("pickup-detail").textContent = miles && approach?.version ?
     tr("Recogida: ") + approach.miles + tr(" mi desde ") + approach.label + ". " +
     (extra ? extra + " mi × $0.50 = " + pickup : tr("Sin cargo.")) : "";
@@ -565,7 +569,7 @@ async function drivingMiles(coords, signal, allowZero=false) {
 }
 
 async function readBase(signal) {
-  const res = await fetch(projectUrl+"/rest/v1/pickup_base?id=eq.1&select=label,lon,lat,version",{
+  const res = await fetch(projectUrl+"/rest/v1/pickup_base?id=eq.1&select=*",{
     signal,cache:"no-store",headers:{apikey:publishableKey}
   });
   if (!res.ok) throw new Error("base");
@@ -611,7 +615,8 @@ function updateRoute() {
       const pickup = start.join() === points[0].coords.join() ? {miles:0} :
         await drivingMiles([start,points[0].coords],signal,true);
       if (signal.aborted || routeRequest !== controller) return;
-      approach = {miles:pickup.miles,label:base.label,version:base.version};
+      // La tarifa fija se activa al instalar la misma regla en Supabase.
+      approach = {miles:pickup.miles,label:base.label,version:base.version,shortFare:Number(base.short_fare_usd ?? 0)};
       if (points.some(point => !point)) {
         routeStatus.textContent = tr("Selecciona una dirección de la lista o ingresa las millas manualmente.");
         distance.readOnly = false;
