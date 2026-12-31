@@ -47,7 +47,7 @@ const translations = new Map(Object.entries({
   "Resumen de tu viaje": "Ride summary",
   "Tarifa estimada": "Estimated fare",
   "La tarifa se calcula con la distancia del viaje.": "Your fare is based on the driving distance.",
-  "Recogida desde la base hasta tu origen. Las primeras 5 millas son gratis y cada milla adicional cuesta $0.50.": "The first 5 miles from the driver's base to your pickup are free. Each additional mile costs $0.50.",
+  "Punto de partida: San Pedro Square. Las primeras 5 millas hasta tu origen son gratis y cada milla adicional cuesta $0.50.": "Starting point: San Pedro Square. The first 5 miles to your pickup location are free. Each additional mile costs $0.50.",
   "Método de pago": "Payment method",
   "Efectivo": "Cash",
   "Tarjeta": "Card",
